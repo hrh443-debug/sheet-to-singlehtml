@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Asset Lookup Dashboard</title>
+<style>
+:root{
+  --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-mono:"SF Mono",Consolas,"Liberation Mono",monospace;
+  --bg:#F6F8FA;--surface:#FFFFFF;--surface2:#F8FAFC;
+  --line:#E4E7EC;--line-soft:#EFF1F4;
+  --text:#1C1D1F;--text2:#475569;--text3:#6F7988;
+  --blue:#2563EB;--blue-soft:#EFF6FF;--navy:#0B2B6B;
+  --ok:#047857;--ok-bg:#ECFDF5;--warn:#B45309;--warn-bg:#FFFBEB;
+  --err:#B91C1C;--err-bg:#FEF2F2;--info:#1D4ED8;--info-bg:#E8EEFC;
+  --input-bg:#F1F4F9;--input-line:#CBD3DF;--kpi-bg:#F4F7FC;
+  --seg-bg:#EBEDF0;--seg-on:#FFFFFF;
+  --r:10px;--r-sm:8px;--shadow:0 1px 2px rgba(28,29,31,.04),0 8px 24px rgba(28,29,31,.05);
+}
+body.dark{
+  --bg:#111217;--surface:#181B1F;--surface2:#1E2126;
+  --line:#272B31;--line-soft:#22262B;
+  --text:#E7E9EC;--text2:#B7BCC4;--text3:#8B929C;
+  --blue:#7FA8FF;--blue-soft:#17233B;--navy:#9DB9FF;
+  --ok:#6CCF8E;--ok-bg:#16301F;--warn:#F5B73B;--warn-bg:#33280F;
+  --err:#FF6B6B;--err-bg:#3A1517;--info:#7FA8FF;--info-bg:#17233B;
+  --input-bg:#1B2029;--input-line:#3A4150;--kpi-bg:#1B1F26;
+  --seg-bg:#1E2126;--seg-on:#2A2F37;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.6;transition:background .2s,color .2s}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.app{max-width:1080px;margin:0 auto;padding:18px 20px 40px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:28px;height:28px;border-radius:8px;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+.brand h1{margin:0;font-size:16px;line-height:1.2}
+.brand small{display:block;font-size:12px;color:var(--text3)}
+.icon-btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-sm);padding:6px 12px;color:var(--text2)}
+.icon-btn:hover{border-color:var(--blue);color:var(--blue)}
+
+/* ---- 3-segment switcher with sliding highlight ---- */
+.seg{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(3,1fr);
+  background:var(--seg-bg);border-radius:10px;padding:3px;margin-bottom:14px}
+.seg::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px)/3);
+  background:var(--seg-on);border-radius:8px;box-shadow:0 0 0 1px var(--line),0 1px 3px rgba(0,0,0,.08);
+  transform:translateX(calc(var(--i,0) * 100%));transition:transform .28s cubic-bezier(.4,0,.2,1)}
+.seg button{position:relative;z-index:1;border:0;background:none;padding:9px 10px;border-radius:8px;text-align:center;color:var(--text2);min-height:44px}
+.seg button b{display:block;font-size:14px;font-weight:600}
+.seg button small{display:block;font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg button.on{color:var(--text)}
+.seg button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+@media (prefers-reduced-motion:reduce){.seg::before{transition:none}}
+
+/* ---- KPI cards ---- */
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.kpi{background:var(--kpi-bg);border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+.kpi b{display:block;font-size:17px;line-height:1.35;color:var(--text);font-variant-numeric:tabular-nums}
+.kpi span{font-size:11px;color:var(--text3)}
+.kpi.warn b{color:var(--err)}
+
+/* ---- Panel / inputs ---- */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;box-shadow:var(--shadow);margin-bottom:14px}
+.panel h2{margin:0 0 8px;font-size:14px}
+.hint{font-size:12px;color:var(--text3);margin:0 0 10px}
+.row{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+textarea,input[type=text]{width:100%;background:var(--input-bg);border:1px solid var(--input-line);border-radius:8px;padding:10px 12px;font-family:var(--font-mono);font-size:13px}
+textarea{flex:1;min-width:260px;min-height:96px;resize:vertical}
+textarea:focus,input[type=text]:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px var(--blue-soft)}
+textarea::placeholder,input::placeholder{color:var(--text3)}
+.btns{display:flex;flex-direction:column;gap:8px;min-width:132px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;color:var(--text2)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+body.dark .btn.primary{color:#0B1220}
+.btn:hover{filter:brightness(.97)}
+
+/* ---- Results ---- */
+.tag{display:inline-block;font-size:11px;border-radius:999px;padding:2px 9px;font-weight:600;background:var(--info-bg);color:var(--info)}
+.tag.ok{background:var(--ok-bg);color:var(--ok)}.tag.warn{background:var(--warn-bg);color:var(--warn)}.tag.err{background:var(--err-bg);color:var(--err)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm);max-height:52vh}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface2);color:var(--text2);font-weight:600;z-index:1}
+td.sn{font-family:var(--font-mono)}
+tr.miss td{background:var(--err-bg)}
+.empty{padding:22px;text-align:center;color:var(--text3)}
+.foot{font-size:12px;color:var(--text3);text-align:center;margin-top:18px}
+
+/* ---- Mobile (<=960px) ---- */
+@media (max-width:960px){
+  .app{padding:calc(10px + env(safe-area-inset-top)) 12px 28px}
+  .seg{top:env(safe-area-inset-top)}
+  .seg button small{display:none}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  textarea,input[type=text]{font-size:16px}
+  .btns{flex-direction:row;width:100%}.btns .btn{flex:1}
+  .brand small{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="brand"><span class="brand-mark">A</span>
+      <div><h1>Asset Lookup</h1><small id="subline">Offline &middot; serial numbers never leave your device</small></div></div>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle dark mode">Dark</button>
+  </div>
+
+  <nav class="seg" id="seg" aria-label="Scenario">
+    <button type="button" data-tab="lookup" class="on" aria-current="page"><b>Lookup</b><small>Serial number status</small></button>
+    <button type="button" data-tab="outbound"><b>Outbound Check</b><small>Match against inventory</small></button>
+    <button type="button" data-tab="inbound"><b>Inbound Check</b><small>Cross-sheet comparison</small></button>
+  </nav>
+
+  <section class="kpis" id="kpis">
+    <div class="kpi"><b id="kTotal">-</b><span>Total assets</span></div>
+    <div class="kpi"><b id="kStock">-</b><span>In stock</span></div>
+    <div class="kpi"><b id="kRepair">-</b><span>In repair</span></div>
+    <div class="kpi warn"><b id="kMiss">-</b><span>Not found (last check)</span></div>
+  </section>
+
+  <section class="panel" id="inputPanel">
+    <h2 id="panelTitle">Inventory Lookup</h2>
+    <p class="hint" id="panelHint">Paste one or more serial numbers (one per line, or separated by commas/spaces).</p>
+    <div class="row">
+      <textarea id="snInput" placeholder="SN2026AX000001&#10;SN2026AX000002" autocomplete="off" spellcheck="false"></textarea>
+      <div class="btns">
+        <button class="btn primary" id="runBtn" type="button">Run</button>
+        <button class="btn" id="clearBtn" type="button">Clear</button>
+        <button class="btn" id="exportBtn" type="button">Export CSV</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2 id="resultTitle">Results</h2>
+    <div class="table-wrap"><table id="resultTable"><thead></thead><tbody></tbody></table>
+      <div class="empty" id="emptyMsg">No results yet. Enter serial numbers and press Run.</div></div>
+  </section>
+
+  <div class="foot" id="foot"></div>
+</div>
+
+<script>
+/* ===== Embedded data (filled in by build.py) ===== */
+var META = __META_JSON__;
+var DATA_GZ = "__DATA_GZ_B64__";
+var DATA_PLAIN = "__DATA_PLAIN_B64__";
+var INBOUND_GZ = "__INBOUND_GZ_B64__";
+var INBOUND_PLAIN = "__INBOUND_PLAIN_B64__";
+
+(function(){
+"use strict";
+var $ = function(id){return document.getElementById(id);};
+var state = {tab:"lookup", header:[], rows:[], index:new Map(), inbound:{header:[],rows:[]}, last:[], lastHeader:[]};
+
+function b64ToBytes(b64){
+  var bin = atob(b64), n = bin.length, u = new Uint8Array(n);
+  for(var i=0;i<n;i++) u[i]=bin.charCodeAt(i);
+  return u;
+}
+async function gunzip(bytes){
+  var ds = new DecompressionStream("gzip");
+  var stream = new Blob([bytes]).stream().pipeThrough(ds);
+  return new Response(stream).text();
+}
+async function decode(gz, plain){
+  try{
+    if(gz && typeof DecompressionStream !== "undefined") return JSON.parse(await gunzip(b64ToBytes(gz)));
+  }catch(e){ /* fall through to plain copy */ }
+  var bytes = b64ToBytes(plain);
+  return JSON.parse(new TextDecoder("utf-8").decode(bytes));
+}
+
+function norm(s){return String(s||"").trim().toUpperCase();}
+function parseSerials(text){
+  var seen = new Set(), out = [];
+  String(text||"").split(/[\s,;，；]+/).forEach(function(t){
+    var k = norm(t);
+    if(k && !seen.has(k)){seen.add(k);out.push(k);}
+  });
+  return out;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function col(name){return state.header.indexOf(name);}
+
+function statusTag(v){
+  var c = /stock/i.test(v) ? "ok" : /repair|transit/i.test(v) ? "warn" : /retire/i.test(v) ? "err" : "";
+  return '<span class="tag '+c+'">'+esc(v||"-")+'</span>';
+}
+
+function render(header, rows, missSet){
+  var thead = document.querySelector("#resultTable thead"), tbody = document.querySelector("#resultTable tbody");
+  thead.innerHTML = "<tr>"+header.map(function(h){return "<th>"+esc(h)+"</th>";}).join("")+"</tr>";
+  var sIdx = header.indexOf("Status"), nIdx = META.snIndex;
+  tbody.innerHTML = rows.map(function(r){
+    var miss = missSet && missSet.has(norm(r[0]));
+    return '<tr class="'+(miss?"miss":"")+'">'+r.map(function(c,i){
+      if(i===sIdx && !miss) return "<td>"+statusTag(c)+"</td>";
+      return '<td class="'+(i===0?"sn":"")+'">'+esc(c)+"</td>";
+    }).join("")+"</tr>";
+  }).join("");
+  $("emptyMsg").hidden = rows.length>0;
+  $("resultTable").hidden = rows.length===0;
+  state.last = rows; state.lastHeader = header;
+}
+
+function setMiss(n){ $("kMiss").textContent = n==null ? "-" : n.toLocaleString(); }
+
+function runLookup(){
+  var ids = parseSerials($("snInput").value), hit = [], miss = [];
+  ids.forEach(function(id){ var r = state.index.get(id); if(r) hit.push(r); else miss.push(id); });
+  var header = state.header.slice(), rows = hit.slice(), missSet = new Set(miss);
+  miss.forEach(function(id){ var r = new Array(header.length).fill(""); r[0]=id; r[header.length>5?5:header.length-1]="NOT FOUND"; rows.push(r); });
+  $("resultTitle").textContent = "Results - "+hit.length+" found, "+miss.length+" not found";
+  render(header, rows, missSet); setMiss(ids.length?miss.length:null);
+}
+
+function runOutbound(){
+  /* Outbound Check: a serial is OK to ship only if it exists and is "In Stock". */
+  var ids = parseSerials($("snInput").value), rows = [], bad = 0;
+  ids.forEach(function(id){
+    var r = state.index.get(id), st = r ? r[col("Status")] : "", verdict;
+    if(!r){ verdict = "Unknown serial"; bad++; }
+    else if(/stock/i.test(st)){ verdict = "OK to ship"; }
+    else { verdict = "Blocked: "+st; bad++; }
+    rows.push([id, r?r[col("Category")]:"", r?r[col("Warehouse")]:"", st||"", verdict]);
+  });
+  $("resultTitle").textContent = "Outbound Check - "+(ids.length-bad)+" OK, "+bad+" blocked";
+  var miss = new Set(rows.filter(function(r){return r[4]!=="OK to ship";}).map(function(r){return norm(r[0]);}));
+  render(["SerialNumber","Category","Warehouse","Status","Verdict"], rows, miss); setMiss(ids.length?bad:null);
+}
+
+function runInbound(){
+  /* Inbound Check: compare a pasted list (or the embedded inbound sheet) with inventory. */
+  var ids = parseSerials($("snInput").value);
+  var fromSheet = false;
+  if(!ids.length && state.inbound.rows.length){ ids = state.inbound.rows.map(function(r){return norm(r[0]);}); fromSheet = true; }
+  var rows = [], missing = 0;
+  ids.forEach(function(id){
+    var r = state.index.get(id);
+    if(!r) missing++;
+    rows.push([id, r?"Registered":"Not in inventory", r?r[col("Warehouse")]:"", r?r[col("Status")]:""]);
+  });
+  $("resultTitle").textContent = "Inbound Check"+(fromSheet?" (embedded sample list)":"")+" - "+(ids.length-missing)+" registered, "+missing+" not in inventory";
+  var miss = new Set(rows.filter(function(r){return r[1]!=="Registered";}).map(function(r){return norm(r[0]);}));
+  render(["SerialNumber","Match","Warehouse","Status"], rows, miss); setMiss(ids.length?missing:null);
+}
+
+var TABS = {
+  lookup:  {i:0, title:"Inventory Lookup", hint:"Paste one or more serial numbers (one per line, or separated by commas/spaces).", run:runLookup},
+  outbound:{i:1, title:"Outbound Check",   hint:"Paste serial numbers about to leave. Only assets that are In Stock are cleared.", run:runOutbound},
+  inbound: {i:2, title:"Inbound Check",    hint:"Paste received serial numbers, or leave empty to check the embedded sample inbound list.", run:runInbound}
+};
+function setTab(name){
+  var t = TABS[name]; state.tab = name;
+  $("seg").style.setProperty("--i", t.i);
+  Array.prototype.forEach.call($("seg").children, function(b){
+    var on = b.getAttribute("data-tab")===name; b.classList.toggle("on", on);
+    if(on) b.setAttribute("aria-current","page"); else b.removeAttribute("aria-current");
+  });
+  $("panelTitle").textContent = t.title; $("panelHint").textContent = t.hint;
+  $("resultTitle").textContent = "Results";
+  render([], [], null); setMiss(null);
+}
+
+function exportCsv(){
+  if(!state.last.length) return;
+  var q = function(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  var csv = [state.lastHeader].concat(state.last).map(function(r){return r.map(q).join(",");}).join("\r\n");
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"}));
+  a.download = "result_"+state.tab+".csv"; document.body.appendChild(a); a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
+function applyTheme(dark){
+  document.body.classList.toggle("dark", dark);
+  $("themeBtn").textContent = dark ? "Light" : "Dark";
+  try{localStorage.setItem("theme", dark?"dark":"light");}catch(e){}
+}
+
+async function init(){
+  var dark = false;
+  try{ var s = localStorage.getItem("theme"); dark = s ? s==="dark" : window.matchMedia("(prefers-color-scheme: dark)").matches; }catch(e){}
+  applyTheme(dark);
+  $("themeBtn").addEventListener("click", function(){applyTheme(!document.body.classList.contains("dark"));});
+
+  var d = await decode(DATA_GZ, DATA_PLAIN);
+  state.header = d.header; state.rows = d.rows;
+  d.rows.forEach(function(r){ state.index.set(norm(r[META.snIndex]), r); });
+  try{ state.inbound = await decode(INBOUND_GZ, INBOUND_PLAIN); }catch(e){}
+
+  var si = col("Status");
+  $("kTotal").textContent = d.rows.length.toLocaleString();
+  $("kStock").textContent = d.rows.filter(function(r){return /stock/i.test(r[si]);}).length.toLocaleString();
+  $("kRepair").textContent = d.rows.filter(function(r){return /repair/i.test(r[si]);}).length.toLocaleString();
+  $("foot").textContent = "Source: "+META.source+" | built "+META.builtAt+" | "+META.embeddedRows+" rows embedded"+(META.pilot?" (pilot preview)":"")+" | runs 100% offline";
+
+  Array.prototype.forEach.call($("seg").children, function(b){
+    b.addEventListener("click", function(){ setTab(b.getAttribute("data-tab")); });
+  });
+  $("runBtn").addEventListener("click", function(){ TABS[state.tab].run(); });
+  $("clearBtn").addEventListener("click", function(){ $("snInput").value=""; setTab(state.tab); $("snInput").focus(); });
+  $("exportBtn").addEventListener("click", exportCsv);
+  $("snInput").addEventListener("keydown", function(e){ if((e.ctrlKey||e.metaKey)&&e.key==="Enter") TABS[state.tab].run(); });
+  setTab("lookup");
+}
+init().catch(function(e){ $("foot").textContent = "Failed to load embedded data: "+e; });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+dist/
+.venv/
+.DS_Store
+Thumbs.db
+*.tmp.html
+.idea/
+.vscode/
