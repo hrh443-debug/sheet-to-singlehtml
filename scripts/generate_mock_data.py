@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Generate fully fictional sample workbooks into ./examples (deterministic)."""
+"""Generate fully fictional sample workbooks and CSV into ./examples (deterministic)."""
 from __future__ import annotations
 
+import csv
 import datetime as dt
 import random
 from pathlib import Path
@@ -53,6 +54,12 @@ def main() -> None:
         ws.column_dimensions[col].width = width
     wb.save(OUT / "sample_inventory.xlsx")
 
+    csv_path = OUT / "sample_inventory.csv"
+    with csv_path.open("w", encoding="utf-8", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(HEADER)
+        writer.writerows(rows)
+
     # Inbound list: 30 serials that exist in the inventory + 10 unknown serials.
     known = rnd.sample([r[0] for r in rows], 30)
     unknown = [sn(900 + k) for k in range(1, 11)]
@@ -71,6 +78,7 @@ def main() -> None:
     wb2.save(OUT / "sample_inbound.xlsx")
 
     print("Wrote %s (%d rows)" % (OUT / "sample_inventory.xlsx", len(rows)))
+    print("Wrote %s (%d rows)" % (csv_path, len(rows)))
     print("Wrote %s (%d rows)" % (OUT / "sample_inbound.xlsx", len(ids)))
 
 

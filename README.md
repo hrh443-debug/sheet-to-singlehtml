@@ -39,14 +39,14 @@ git clone https://github.com/hrh443-debug/sheet-to-singlehtml.git
 cd sheet-to-singlehtml
 pip install -r requirements.txt
 
-# 2. (optional) regenerate the fictional sample workbooks in examples/
+# 2. (optional) regenerate the fictional sample workbooks and CSV in examples/
 python scripts/generate_mock_data.py
 
 # 3a. build from an Excel workbook
 python build.py --input ./examples/sample_inventory.xlsx --output ./dist/index.html
 
-# 3b. build from your own CSV file, with an explicit serial number column
-python build.py --input ./path/to/inventory.csv --output ./dist/index.html --sn-column SerialNumber
+# 3b. build from the sample CSV file, with an explicit serial number column
+python build.py --input ./examples/sample_inventory.csv --output ./dist/index.html --sn-column SerialNumber
 
 # 3c. embed an inbound list for the Inbound Check scenario
 python build.py --input ./examples/sample_inventory.xlsx \
@@ -98,6 +98,7 @@ CI (`.github/workflows/ci.yml`) runs a syntax check, the unit tests and a CLI sm
 │   └── demo-preview.png           # Dashboard screenshot used in this README
 ├── examples/
 │   ├── sample_inventory.xlsx      # Fictional inventory workbook
+│   ├── sample_inventory.csv       # Fictional inventory CSV (same 150 rows)
 │   └── sample_inbound.xlsx        # Fictional inbound list
 ├── scripts/
 │   └── generate_mock_data.py      # Regenerates the sample workbooks

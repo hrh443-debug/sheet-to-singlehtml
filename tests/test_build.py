@@ -275,6 +275,18 @@ class TestMain(TmpDirMixin, unittest.TestCase):
         code, _, _ = self.run_main(["--input", str(self.xlsx), "--output", str(self.out), "--sn-column", "Bogus"])
         self.assertEqual(code, 2)
 
+    def test_sample_inventory_csv_builds(self):
+        sample_csv = build.HERE / "examples" / "sample_inventory.csv"
+        sample_xlsx = build.HERE / "examples" / "sample_inventory.xlsx"
+        self.assertTrue(sample_csv.is_file())
+        self.assertEqual(build.load_rows(sample_csv), build.load_rows(sample_xlsx))
+        code, _, _ = self.run_main(
+            ["--input", str(sample_csv), "--output", str(self.out), "--sn-column", "SerialNumber"])
+        self.assertEqual(code, 0)
+        html = self.assert_clean_html()
+        self.assertIn('"uniqueRows": 150', html)
+        self.assertIn('"embeddedRows": 150', html)
+
 
 if __name__ == "__main__":
     unittest.main()

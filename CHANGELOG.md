@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `examples/sample_inventory.csv` generated alongside the Excel workbooks by `scripts/generate_mock_data.py`, making the CSV Quick Start command runnable out of the box.
+- Unit test verifying `examples/sample_inventory.csv` matches `examples/sample_inventory.xlsx` and builds cleanly via `build.py`.
+
 ## [0.1.0] - 2026-12-14
 
 First public release.

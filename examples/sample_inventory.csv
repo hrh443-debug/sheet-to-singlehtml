@@ -1,0 +1,151 @@
+SerialNumber,Category,Vendor,Model,Warehouse,Status,LastAction,UpdatedAt
+SN2026AX000001,Router,Initech Labs,RX-310,Warehouse-A,In Use,Repair Sent,2026-11-19 18:29:00
+SN2026AX000002,Sensor,Hooli Hardware,SN-H20,Warehouse-D,In Use,Inbound,2026-11-15 10:22:00
+SN2026AX000003,Router,Initech Labs,RX-100,Warehouse-D,In Stock,Retire,2026-09-13 14:21:00
+SN2026AX000004,Switch,Umbrella Tech,SW-48G,Warehouse-C,In Repair,Retire,2026-07-16 17:45:00
+SN2026AX000005,Router,Initech Labs,RX-100,Warehouse-C,In Repair,Inspection,2026-03-18 18:51:00
+SN2026AX000006,Server,Acme Systems,SV-C3,Warehouse-C,In Repair,Inspection,2026-08-09 10:32:00
+SN2026AX000007,Sensor,Hooli Hardware,SN-H20,Warehouse-A,Retired,Repair Sent,2026-11-08 17:22:00
+SN2026AX000008,Sensor,Hooli Hardware,SN-H20,Warehouse-D,In Transit,Inspection,2026-09-24 17:50:00
+SN2026AX000009,Router,Hooli Hardware,RX-100,Warehouse-B,In Stock,Repair Returned,2026-09-29 10:45:00
+SN2026AX000010,Module,Umbrella Tech,MD-S2,Warehouse-B,Retired,Outbound,2026-03-08 16:47:00
+SN2026AX000011,Sensor,Hooli Hardware,SN-H20,Warehouse-D,In Repair,Repair Sent,2026-09-18 17:10:00
+SN2026AX000012,Sensor,Umbrella Tech,SN-T10,Warehouse-C,In Repair,Inbound,2026-01-21 11:33:00
+SN2026AX000013,Module,Umbrella Tech,MD-X9,Warehouse-D,In Repair,Outbound,2026-05-18 17:17:00
+SN2026AX000014,Sensor,Hooli Hardware,SN-H20,Warehouse-D,In Transit,Repair Returned,2026-01-22 13:57:00
+SN2026AX000015,Server,Umbrella Tech,SV-A1,Warehouse-D,In Transit,Transfer,2026-08-24 12:07:00
+SN2026AX000016,Sensor,Umbrella Tech,SN-T10,Warehouse-C,Retired,Transfer,2026-02-23 12:19:00
+SN2026AX000017,Sensor,Globex Devices,SN-H20,Warehouse-A,In Stock,Inbound,2026-08-24 18:54:00
+SN2026AX000018,Module,Acme Systems,MD-X9,Warehouse-B,In Use,Inbound,2026-11-18 09:45:00
+SN2026AX000019,Module,Initech Labs,MD-X9,Warehouse-C,In Use,Inbound,2026-06-14 18:57:00
+SN2026AX000020,Module,Umbrella Tech,MD-X9,Warehouse-B,In Transit,Outbound,2026-09-04 11:14:00
+SN2026AX000021,Module,Hooli Hardware,MD-S2,Warehouse-A,Retired,Repair Returned,2026-03-27 11:18:00
+SN2026AX000022,Module,Initech Labs,MD-X9,Warehouse-D,Retired,Retire,2026-03-22 17:52:00
+SN2026AX000023,Switch,Umbrella Tech,SW-24G,Warehouse-A,Retired,Inbound,2026-01-31 14:55:00
+SN2026AX000024,Server,Acme Systems,SV-A1,Warehouse-D,In Repair,Repair Returned,2026-06-09 16:40:00
+SN2026AX000025,Server,Acme Systems,SV-B2,Warehouse-D,In Transit,Repair Sent,2026-04-02 11:37:00
+SN2026AX000026,Module,Hooli Hardware,MD-S1,Warehouse-D,In Transit,Transfer,2026-08-27 12:58:00
+SN2026AX000027,Router,Hooli Hardware,RX-200,Warehouse-A,In Use,Repair Returned,2026-04-03 09:46:00
+SN2026AX000028,Module,Acme Systems,MD-S2,Warehouse-B,Retired,Repair Returned,2026-01-15 11:12:00
+SN2026AX000029,Module,Globex Devices,MD-X9,Warehouse-B,In Use,Repair Returned,2026-04-10 15:39:00
+SN2026AX000030,Server,Umbrella Tech,SV-C3,Warehouse-D,In Stock,Inspection,2026-06-10 12:11:00
+SN2026AX000031,Server,Globex Devices,SV-B2,Warehouse-D,Retired,Retire,2026-08-05 13:54:00
+SN2026AX000032,Sensor,Globex Devices,SN-H20,Warehouse-D,Retired,Inbound,2026-10-01 17:57:00
+SN2026AX000033,Server,Acme Systems,SV-A1,Warehouse-B,In Stock,Inbound,2026-08-25 14:38:00
+SN2026AX000034,Sensor,Hooli Hardware,SN-T10,Warehouse-A,In Repair,Retire,2026-03-26 15:00:00
+SN2026AX000035,Module,Hooli Hardware,MD-X9,Warehouse-B,In Stock,Repair Sent,2026-05-28 18:29:00
+SN2026AX000036,Module,Globex Devices,MD-X9,Warehouse-C,In Transit,Transfer,2026-10-16 11:15:00
+SN2026AX000037,Router,Initech Labs,RX-100,Warehouse-D,In Use,Inbound,2026-02-04 15:04:00
+SN2026AX000038,Switch,Acme Systems,SW-10X,Warehouse-C,In Repair,Repair Sent,2026-02-06 13:58:00
+SN2026AX000039,Server,Globex Devices,SV-B2,Warehouse-C,In Stock,Inbound,2026-08-03 13:23:00
+SN2026AX000040,Sensor,Acme Systems,SN-T10,Warehouse-A,In Use,Inbound,2026-06-12 11:05:00
+SN2026AX000041,Router,Hooli Hardware,RX-310,Warehouse-C,In Repair,Retire,2026-08-26 09:38:00
+SN2026AX000042,Sensor,Initech Labs,SN-T10,Warehouse-D,Retired,Repair Returned,2026-03-07 15:23:00
+SN2026AX000043,Module,Initech Labs,MD-S2,Warehouse-C,In Repair,Inbound,2026-08-16 09:24:00
+SN2026AX000044,Server,Initech Labs,SV-B2,Warehouse-A,In Repair,Retire,2026-08-06 14:26:00
+SN2026AX000045,Module,Acme Systems,MD-X9,Warehouse-C,In Use,Repair Sent,2026-02-02 10:55:00
+SN2026AX000046,Switch,Hooli Hardware,SW-24G,Warehouse-A,In Stock,Outbound,2026-09-29 15:02:00
+SN2026AX000047,Module,Initech Labs,MD-S1,Warehouse-D,In Transit,Outbound,2026-07-06 16:05:00
+SN2026AX000048,Sensor,Umbrella Tech,SN-T10,Warehouse-D,In Use,Retire,2026-03-10 12:07:00
+SN2026AX000049,Module,Acme Systems,MD-X9,Warehouse-D,In Repair,Retire,2026-03-21 12:53:00
+SN2026AX000050,Router,Acme Systems,RX-200,Warehouse-D,Retired,Transfer,2026-06-15 11:21:00
+SN2026AX000051,Module,Acme Systems,MD-S1,Warehouse-A,In Transit,Retire,2026-05-20 14:48:00
+SN2026AX000052,Module,Initech Labs,MD-S1,Warehouse-A,In Use,Inspection,2026-02-03 12:47:00
+SN2026AX000053,Module,Globex Devices,MD-X9,Warehouse-D,In Repair,Retire,2026-05-04 18:35:00
+SN2026AX000054,Server,Initech Labs,SV-A1,Warehouse-C,In Repair,Inspection,2026-11-27 16:48:00
+SN2026AX000055,Module,Umbrella Tech,MD-X9,Warehouse-C,In Use,Outbound,2026-11-22 16:00:00
+SN2026AX000056,Switch,Umbrella Tech,SW-24G,Warehouse-C,In Transit,Repair Returned,2026-08-02 09:38:00
+SN2026AX000057,Switch,Acme Systems,SW-48G,Warehouse-C,In Transit,Repair Returned,2026-05-20 11:21:00
+SN2026AX000058,Router,Acme Systems,RX-310,Warehouse-B,In Transit,Transfer,2026-10-25 09:45:00
+SN2026AX000059,Sensor,Umbrella Tech,SN-T10,Warehouse-A,In Stock,Outbound,2026-07-23 14:41:00
+SN2026AX000060,Module,Initech Labs,MD-S2,Warehouse-A,In Transit,Repair Returned,2026-04-12 11:46:00
+SN2026AX000061,Server,Initech Labs,SV-C3,Warehouse-C,In Repair,Outbound,2026-07-22 12:13:00
+SN2026AX000062,Router,Hooli Hardware,RX-310,Warehouse-D,Retired,Transfer,2026-10-07 11:54:00
+SN2026AX000063,Module,Acme Systems,MD-S1,Warehouse-C,In Transit,Outbound,2026-03-29 09:29:00
+SN2026AX000064,Router,Hooli Hardware,RX-310,Warehouse-A,In Repair,Inbound,2026-07-12 14:09:00
+SN2026AX000065,Switch,Hooli Hardware,SW-24G,Warehouse-B,In Use,Inbound,2026-06-21 17:16:00
+SN2026AX000066,Router,Acme Systems,RX-200,Warehouse-C,In Transit,Transfer,2026-03-06 14:56:00
+SN2026AX000067,Sensor,Umbrella Tech,SN-T10,Warehouse-B,In Repair,Repair Returned,2026-08-26 18:59:00
+SN2026AX000068,Server,Acme Systems,SV-A1,Warehouse-A,Retired,Retire,2026-06-13 13:31:00
+SN2026AX000069,Switch,Globex Devices,SW-48G,Warehouse-D,In Transit,Repair Sent,2026-06-23 14:30:00
+SN2026AX000070,Sensor,Umbrella Tech,SN-H20,Warehouse-B,In Use,Retire,2026-08-30 12:45:00
+SN2026AX000071,Server,Initech Labs,SV-B2,Warehouse-D,In Use,Outbound,2026-08-19 18:40:00
+SN2026AX000072,Switch,Umbrella Tech,SW-48G,Warehouse-C,In Stock,Transfer,2026-05-21 16:35:00
+SN2026AX000073,Server,Globex Devices,SV-C3,Warehouse-C,In Use,Transfer,2026-03-19 18:34:00
+SN2026AX000074,Router,Initech Labs,RX-200,Warehouse-D,Retired,Inspection,2026-01-16 18:22:00
+SN2026AX000075,Server,Umbrella Tech,SV-B2,Warehouse-A,Retired,Repair Returned,2026-11-25 18:19:00
+SN2026AX000076,Module,Globex Devices,MD-S2,Warehouse-C,In Repair,Inbound,2026-07-28 11:57:00
+SN2026AX000077,Router,Initech Labs,RX-310,Warehouse-C,In Use,Transfer,2026-10-28 16:04:00
+SN2026AX000078,Sensor,Umbrella Tech,SN-H20,Warehouse-A,In Stock,Retire,2026-04-27 11:03:00
+SN2026AX000079,Server,Initech Labs,SV-A1,Warehouse-B,Retired,Repair Sent,2026-05-26 15:18:00
+SN2026AX000080,Router,Hooli Hardware,RX-310,Warehouse-B,In Transit,Retire,2026-01-10 10:37:00
+SN2026AX000081,Switch,Initech Labs,SW-24G,Warehouse-D,In Use,Repair Sent,2026-04-02 14:16:00
+SN2026AX000082,Router,Hooli Hardware,RX-200,Warehouse-B,In Stock,Inbound,2026-05-23 16:09:00
+SN2026AX000083,Router,Globex Devices,RX-310,Warehouse-B,Retired,Repair Returned,2026-06-28 14:51:00
+SN2026AX000084,Server,Initech Labs,SV-C3,Warehouse-D,In Repair,Inspection,2026-06-21 13:16:00
+SN2026AX000085,Router,Umbrella Tech,RX-100,Warehouse-A,Retired,Retire,2026-07-11 13:19:00
+SN2026AX000086,Sensor,Globex Devices,SN-H20,Warehouse-C,In Transit,Retire,2026-07-28 14:11:00
+SN2026AX000087,Switch,Hooli Hardware,SW-24G,Warehouse-D,In Stock,Repair Returned,2026-12-01 17:41:00
+SN2026AX000088,Module,Initech Labs,MD-S2,Warehouse-A,In Transit,Repair Sent,2026-11-06 14:32:00
+SN2026AX000089,Sensor,Initech Labs,SN-H20,Warehouse-C,In Use,Inbound,2026-10-19 11:58:00
+SN2026AX000090,Server,Hooli Hardware,SV-C3,Warehouse-D,In Stock,Repair Sent,2026-04-24 09:29:00
+SN2026AX000091,Sensor,Globex Devices,SN-T10,Warehouse-D,In Transit,Retire,2026-10-01 11:09:00
+SN2026AX000092,Module,Globex Devices,MD-S2,Warehouse-D,In Use,Repair Sent,2026-06-20 15:12:00
+SN2026AX000093,Sensor,Hooli Hardware,SN-T10,Warehouse-B,In Transit,Repair Sent,2026-03-24 11:27:00
+SN2026AX000094,Switch,Hooli Hardware,SW-24G,Warehouse-A,In Repair,Retire,2026-06-07 12:03:00
+SN2026AX000095,Switch,Initech Labs,SW-10X,Warehouse-C,In Use,Inspection,2026-04-01 12:11:00
+SN2026AX000096,Router,Globex Devices,RX-310,Warehouse-B,Retired,Repair Returned,2026-11-19 17:21:00
+SN2026AX000097,Module,Acme Systems,MD-S2,Warehouse-B,In Transit,Transfer,2026-10-09 10:34:00
+SN2026AX000098,Sensor,Umbrella Tech,SN-T10,Warehouse-C,In Use,Repair Returned,2026-09-22 09:41:00
+SN2026AX000099,Sensor,Acme Systems,SN-T10,Warehouse-A,In Repair,Repair Sent,2026-05-16 14:36:00
+SN2026AX000100,Router,Globex Devices,RX-310,Warehouse-B,In Stock,Inspection,2026-08-14 12:24:00
+SN2026AX000101,Switch,Globex Devices,SW-24G,Warehouse-D,In Use,Transfer,2026-03-27 18:08:00
+SN2026AX000102,Sensor,Umbrella Tech,SN-H20,Warehouse-C,In Use,Transfer,2026-11-23 16:31:00
+SN2026AX000103,Module,Hooli Hardware,MD-S2,Warehouse-A,In Use,Repair Returned,2026-04-15 10:58:00
+SN2026AX000104,Router,Initech Labs,RX-310,Warehouse-B,In Stock,Outbound,2026-04-19 16:23:00
+SN2026AX000105,Switch,Umbrella Tech,SW-24G,Warehouse-B,In Repair,Transfer,2026-07-10 15:47:00
+SN2026AX000106,Router,Umbrella Tech,RX-310,Warehouse-D,In Repair,Retire,2026-07-05 17:19:00
+SN2026AX000107,Switch,Acme Systems,SW-24G,Warehouse-B,In Repair,Inspection,2026-07-17 09:49:00
+SN2026AX000108,Module,Initech Labs,MD-S2,Warehouse-A,Retired,Inspection,2026-07-01 18:19:00
+SN2026AX000109,Module,Hooli Hardware,MD-S1,Warehouse-C,In Repair,Inbound,2026-02-15 09:42:00
+SN2026AX000110,Router,Hooli Hardware,RX-200,Warehouse-A,Retired,Retire,2026-12-01 18:48:00
+SN2026AX000111,Sensor,Hooli Hardware,SN-H20,Warehouse-A,In Use,Transfer,2026-03-14 09:27:00
+SN2026AX000112,Router,Umbrella Tech,RX-100,Warehouse-B,In Transit,Retire,2026-05-15 09:18:00
+SN2026AX000113,Router,Acme Systems,RX-310,Warehouse-A,In Repair,Repair Returned,2026-03-24 14:14:00
+SN2026AX000114,Sensor,Globex Devices,SN-H20,Warehouse-D,In Use,Inspection,2026-05-07 17:46:00
+SN2026AX000115,Server,Umbrella Tech,SV-A1,Warehouse-D,In Use,Repair Sent,2026-04-09 16:29:00
+SN2026AX000116,Switch,Acme Systems,SW-10X,Warehouse-D,In Transit,Inspection,2026-09-09 18:02:00
+SN2026AX000117,Router,Umbrella Tech,RX-100,Warehouse-D,In Stock,Repair Sent,2026-08-31 11:23:00
+SN2026AX000118,Server,Globex Devices,SV-C3,Warehouse-C,In Repair,Retire,2026-08-14 18:54:00
+SN2026AX000119,Router,Initech Labs,RX-310,Warehouse-B,In Transit,Inbound,2026-10-20 15:17:00
+SN2026AX000120,Switch,Hooli Hardware,SW-24G,Warehouse-B,Retired,Inspection,2026-03-02 10:48:00
+SN2026AX000121,Sensor,Umbrella Tech,SN-T10,Warehouse-B,In Use,Inbound,2026-05-19 11:53:00
+SN2026AX000122,Module,Initech Labs,MD-S2,Warehouse-A,In Repair,Outbound,2026-01-23 12:43:00
+SN2026AX000123,Module,Acme Systems,MD-S2,Warehouse-A,In Repair,Repair Returned,2026-09-01 17:47:00
+SN2026AX000124,Router,Globex Devices,RX-310,Warehouse-D,In Stock,Transfer,2026-02-20 11:52:00
+SN2026AX000125,Router,Initech Labs,RX-100,Warehouse-A,In Repair,Repair Sent,2026-12-01 09:44:00
+SN2026AX000126,Sensor,Initech Labs,SN-T10,Warehouse-B,In Transit,Repair Returned,2026-09-26 18:57:00
+SN2026AX000127,Module,Globex Devices,MD-S2,Warehouse-A,In Transit,Transfer,2026-05-01 18:09:00
+SN2026AX000128,Sensor,Umbrella Tech,SN-T10,Warehouse-B,In Stock,Inbound,2026-08-04 15:35:00
+SN2026AX000129,Module,Acme Systems,MD-S2,Warehouse-B,In Use,Outbound,2026-03-30 18:32:00
+SN2026AX000130,Switch,Hooli Hardware,SW-48G,Warehouse-D,In Repair,Repair Returned,2026-04-01 16:59:00
+SN2026AX000131,Router,Acme Systems,RX-200,Warehouse-A,In Use,Repair Sent,2026-09-26 13:09:00
+SN2026AX000132,Sensor,Globex Devices,SN-H20,Warehouse-B,Retired,Repair Sent,2026-03-05 11:22:00
+SN2026AX000133,Router,Umbrella Tech,RX-100,Warehouse-D,Retired,Repair Returned,2026-10-22 14:46:00
+SN2026AX000134,Module,Initech Labs,MD-S1,Warehouse-A,In Repair,Outbound,2026-03-05 15:26:00
+SN2026AX000135,Switch,Initech Labs,SW-10X,Warehouse-B,In Repair,Repair Returned,2026-10-04 09:10:00
+SN2026AX000136,Router,Initech Labs,RX-310,Warehouse-B,Retired,Repair Sent,2026-02-23 13:08:00
+SN2026AX000137,Sensor,Globex Devices,SN-H20,Warehouse-A,In Stock,Outbound,2026-01-07 18:00:00
+SN2026AX000138,Server,Globex Devices,SV-B2,Warehouse-C,In Stock,Inspection,2026-11-12 14:02:00
+SN2026AX000139,Switch,Umbrella Tech,SW-10X,Warehouse-A,Retired,Repair Sent,2026-03-08 10:38:00
+SN2026AX000140,Switch,Initech Labs,SW-48G,Warehouse-A,Retired,Transfer,2026-08-17 16:34:00
+SN2026AX000141,Server,Initech Labs,SV-B2,Warehouse-D,Retired,Transfer,2026-06-14 11:52:00
+SN2026AX000142,Router,Hooli Hardware,RX-310,Warehouse-A,In Use,Outbound,2026-06-04 15:53:00
+SN2026AX000143,Switch,Initech Labs,SW-24G,Warehouse-A,In Use,Inspection,2026-03-11 14:43:00
+SN2026AX000144,Module,Umbrella Tech,MD-S1,Warehouse-C,In Transit,Repair Sent,2026-07-17 13:29:00
+SN2026AX000145,Server,Umbrella Tech,SV-A1,Warehouse-B,In Transit,Transfer,2026-01-24 12:20:00
+SN2026AX000146,Server,Globex Devices,SV-B2,Warehouse-B,Retired,Inspection,2026-11-26 17:28:00
+SN2026AX000147,Router,Hooli Hardware,RX-200,Warehouse-A,In Transit,Repair Sent,2026-06-26 18:35:00
+SN2026AX000148,Server,Umbrella Tech,SV-A1,Warehouse-C,In Transit,Repair Sent,2026-07-03 14:59:00
+SN2026AX000149,Sensor,Hooli Hardware,SN-T10,Warehouse-A,Retired,Repair Sent,2026-08-12 15:36:00
+SN2026AX000150,Module,Initech Labs,MD-S1,Warehouse-D,In Repair,Retire,2026-01-19 10:49:00
