@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Build a single-file, fully offline HTML dashboard from an Excel sheet.
+"""Build a single-file, fully offline HTML dashboard from an Excel or CSV sheet.
 
-The Excel rows are serialized to JSON, gzip-compressed and embedded as base64
+The spreadsheet rows are serialized to JSON, gzip-compressed and embedded as base64
 (a plain base64 copy is embedded as a fallback). The browser decompresses it
 locally with DecompressionStream. Nothing is uploaded; no network is needed.
 
 Usage:
     python build.py --input ./examples/sample_inventory.xlsx --output ./dist/index.html
     python build.py --input ./examples/sample_inventory.xlsx --output ./dist/index.html --pilot
+    python build.py --input ./examples/sample_inventory.csv --output ./dist/index.html --sn-column SerialNumber
 """
 from __future__ import annotations
 
 import argparse
 import base64
+import csv
 import datetime as dt
 import gzip
 import json
@@ -25,6 +27,8 @@ from pathlib import Path
 import openpyxl
 
 warnings.filterwarnings("ignore")
+
+__version__ = "0.1.0"
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / "templates" / "dashboard.html"
@@ -40,15 +44,48 @@ def cell_text(v) -> str:
     return str(v).strip()
 
 
-def load_rows(path: Path):
-    """Return (header, rows) from the first sheet; rows are lists of strings."""
+def _load_csv_rows(path: Path):
+    """Return (header, rows) from a UTF-8/UTF-8-SIG CSV file."""
+    with path.open("r", encoding="utf-8-sig", newline="") as fh:
+        reader = csv.reader(fh)
+        raw_header = next(reader, None)
+        if not raw_header:
+            raise ValueError("The CSV file is empty: %s" % path)
+        header = [cell_text(c) for c in raw_header]
+        rows = []
+        for r in reader:
+            row = [cell_text(c) for c in r][: len(header)]
+            row += [""] * (len(header) - len(row))
+            if any(row):
+                rows.append(row)
+    return header, rows
+
+
+def _select_worksheet(wb, sheet: str | None):
+    if sheet is None:
+        return wb.worksheets[0]
+    if sheet in wb.sheetnames:
+        return wb[sheet]
+    try:
+        idx = int(sheet)
+    except ValueError as exc:
+        raise ValueError("Sheet %r not found (available: %s)" % (sheet, ", ".join(wb.sheetnames))) from exc
+    if idx < 0 or idx >= len(wb.worksheets):
+        raise ValueError("Sheet index %d out of range (0..%d)" % (idx, len(wb.worksheets) - 1))
+    return wb.worksheets[idx]
+
+
+def load_rows(path: Path, sheet: str | None = None):
+    """Return (header, rows) from an .xlsx or .csv file; rows are lists of strings."""
+    if path.suffix.lower() == ".csv":
+        return _load_csv_rows(path)
     wb = openpyxl.load_workbook(path, read_only=True, data_only=True)
     try:
-        ws = wb.worksheets[0]
+        ws = _select_worksheet(wb, sheet)
         it = ws.iter_rows(values_only=True)
         header = [cell_text(c) for c in next(it, ())]
         if not header:
-            raise ValueError("The first sheet is empty: %s" % path)
+            raise ValueError("The selected sheet is empty: %s" % path)
         rows = []
         for r in it:
             row = [cell_text(c) for c in r][: len(header)]
@@ -60,7 +97,19 @@ def load_rows(path: Path):
     return header, rows
 
 
-def sn_column(header) -> int:
+def sn_column(header, explicit: str | None = None) -> int:
+    if explicit is not None:
+        key = explicit.strip().lower()
+        for i, h in enumerate(header):
+            if h.strip().lower() == key:
+                return i
+        try:
+            idx = int(explicit)
+        except ValueError as exc:
+            raise ValueError("Serial number column %r not found in header: %s" % (explicit, header)) from exc
+        if idx < 0 or idx >= len(header):
+            raise ValueError("Serial number column index %d out of range (0..%d)" % (idx, len(header) - 1))
+        return idx
     for i, h in enumerate(header):
         if h.strip().lower() in SN_HEADER_ALIASES:
             return i
@@ -83,18 +132,30 @@ def b64_gzip(raw: bytes) -> str:
 
 
 def parse_args(argv=None):
-    ap = argparse.ArgumentParser(description="Build a single-file offline HTML dashboard from an Excel sheet.")
-    ap.add_argument("--input", required=True, help="Path to the input .xlsx file")
+    ap = argparse.ArgumentParser(
+        description="Build a single-file offline HTML dashboard from an Excel (.xlsx) or CSV (.csv) sheet."
+    )
+    ap.add_argument("--version", action="version", version="%(prog)s " + __version__)
+    ap.add_argument("--input", required=True, help="Path to the input .xlsx or .csv file")
     ap.add_argument("--output", required=True, help="Path of the single-file HTML to write")
+    ap.add_argument("--sheet", default=None,
+                    help="Worksheet name or 0-based index for .xlsx input (default: first sheet)")
+    ap.add_argument("--sn-column", default=None,
+                    help="Explicit serial number column name or 0-based index (overrides auto-detection)")
     ap.add_argument("--pilot", action="store_true",
-                    help="Preview mode: embed only the first %d unique rows" % PILOT_LIMIT)
+                    help="Preview mode: embed only the first N unique rows (see --pilot-limit)")
+    ap.add_argument("--pilot-limit", type=int, default=PILOT_LIMIT,
+                    help="Maximum unique rows embedded in --pilot mode (default: %d)" % PILOT_LIMIT)
     ap.add_argument("--inbound", default=None,
-                    help="Optional second .xlsx (inbound list) embedded for cross-sheet checks")
+                    help="Optional second .xlsx or .csv (inbound list) embedded for cross-sheet checks")
     return ap.parse_args(argv)
 
 
 def main(argv=None) -> int:
     args = parse_args(argv)
+    if args.pilot_limit < 1:
+        print("--pilot-limit must be >= 1, got %d" % args.pilot_limit, file=sys.stderr)
+        return 2
     src = Path(args.input)
     out = Path(args.output)
     if not src.is_file():
@@ -104,13 +165,18 @@ def main(argv=None) -> int:
         print("Template not found: %s" % TEMPLATE, file=sys.stderr)
         return 2
 
-    header, rows = load_rows(src)
+    try:
+        header, rows = load_rows(src, sheet=args.sheet)
+        sn_idx = sn_column(header, explicit=args.sn_column)
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+
     total = len(rows)
-    sn_idx = sn_column(header)
     rows = dedupe(rows, sn_idx)
     unique = len(rows)
     if args.pilot:
-        rows = rows[:PILOT_LIMIT]
+        rows = rows[: args.pilot_limit]
 
     inbound = {"header": [], "rows": []}
     if args.inbound:
@@ -118,7 +184,11 @@ def main(argv=None) -> int:
         if not ib_path.is_file():
             print("Inbound file not found: %s" % ib_path, file=sys.stderr)
             return 2
-        ih, irows = load_rows(ib_path)
+        try:
+            ih, irows = load_rows(ib_path)
+        except ValueError as exc:
+            print(str(exc), file=sys.stderr)
+            return 2
         inbound = {"header": ih, "rows": irows}
 
     meta = {
