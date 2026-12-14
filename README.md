@@ -1,60 +1,128 @@
 # sheet-to-singlehtml
 
-Turn an Excel sheet into a **single, fully offline HTML file** with a responsive asset lookup dashboard. Open it by double-click - no server, no network, no upload.
+[![CI](https://github.com/hrh443-debug/sheet-to-singlehtml/actions/workflows/ci.yml/badge.svg)](https://github.com/hrh443-debug/sheet-to-singlehtml/actions/workflows/ci.yml)
+[![Demo Pages](https://github.com/hrh443-debug/sheet-to-singlehtml/actions/workflows/deploy-demo.yml/badge.svg)](https://github.com/hrh443-debug/sheet-to-singlehtml/actions/workflows/deploy-demo.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+**Compile a local Excel (`.xlsx`) or CSV sheet into a zero-dependency, offline-ready, single-file HTML dashboard.**
+
+Open the output with a double-click: no server, no network, no upload.
 
 **Live demo:** https://hrh443-debug.github.io/sheet-to-singlehtml/ (built from fictional sample data)
+
+![Asset Lookup Dashboard](docs/demo-preview.png)
+
+## Use Cases
+
+- **Air-gapped and intranet environments**: the dashboard runs entirely in the browser with no external requests, so it works on isolated networks.
+- **Field and warehouse asset checks**: staff can look up serial numbers, clear outbound shipments and reconcile inbound lists on a laptop or phone, even without connectivity.
+- **No backend, no cloud upload**: share one HTML file instead of deploying a service or uploading sensitive inventory data to a third-party platform.
 
 ## Features
 
 - **Local-first**: rows are serialized to JSON, gzip-compressed and embedded as base64. The browser decompresses them locally with `DecompressionStream`; a plain base64 copy is embedded as a fallback. Serial numbers never leave your device.
-- **One file**: the output is a single `.html` you can email, archive, or host as a static page.
+- **One file, zero runtime dependencies**: the output is a single self-contained `.html` (no CDN, no external scripts or fonts) that you can email, archive or host as a static page.
+- **Excel and CSV input**: `.xlsx` (any worksheet by name or index) and UTF-8 / UTF-8-BOM `.csv`.
 - **Three scenarios**: *Lookup* (status by serial number), *Outbound Check* (only in-stock assets are cleared), *Inbound Check* (compare a received list against inventory).
-- **Responsive**: 3-segment sliding switcher, 4 compact KPI cards, dark mode, and a mobile layout at <= 960px.
-- **Tiny dependency set**: only `openpyxl`.
+- **Smart serial-number handling**: auto-detects the serial number column by header, or set it explicitly; duplicate and empty serials are removed (case-insensitive).
+- **Responsive UI**: 3-segment sliding switcher, 4 compact KPI cards, dark mode, and a mobile layout at <= 960px.
+- **Minimal build dependency**: only `openpyxl` is needed to run the builder.
 
 ## Quick Start
 
+Requires Python 3.10+.
+
 ```bash
+# 1. install
+git clone https://github.com/hrh443-debug/sheet-to-singlehtml.git
+cd sheet-to-singlehtml
 pip install -r requirements.txt
 
-# 1. (optional) regenerate the fictional sample workbooks
+# 2. (optional) regenerate the fictional sample workbooks in examples/
 python scripts/generate_mock_data.py
 
-# 2. build the dashboard
+# 3a. build from an Excel workbook
 python build.py --input ./examples/sample_inventory.xlsx --output ./dist/index.html
 
-# 3. open dist/index.html in a browser
+# 3b. build from your own CSV file, with an explicit serial number column
+python build.py --input ./path/to/inventory.csv --output ./dist/index.html --sn-column SerialNumber
+
+# 3c. embed an inbound list for the Inbound Check scenario
+python build.py --input ./examples/sample_inventory.xlsx \
+                --inbound ./examples/sample_inbound.xlsx \
+                --output ./dist/index.html
+
+# 4. open dist/index.html in any modern browser
 ```
 
-### Options
+Preview a large sheet quickly with `--pilot` (first 100 unique rows) or `--pilot --pilot-limit 500`.
 
-| Flag | Description |
-| --- | --- |
-| `--input` | Input `.xlsx` file (first sheet; first row is the header). |
-| `--output` | Path of the single-file HTML to write. |
-| `--pilot` | Preview mode: embed only the first 100 unique rows. |
-| `--inbound` | Optional second `.xlsx` embedded for the Inbound Check scenario. |
+## CLI Options
 
-The serial number column is detected by header name (`SerialNumber`, `Serial Number`, `serial_number`, `SN`); otherwise the first column is used.
+| Option | Required | Default | Description |
+| --- | --- | --- | --- |
+| `--input PATH` | Yes | - | Path to the input `.xlsx` or `.csv` file. The first row is the header. |
+| `--output PATH` | Yes | - | Path of the single-file HTML to write. Parent folders are created if needed. |
+| `--sheet NAME_OR_INDEX` | No | first sheet | Worksheet name or 0-based index for `.xlsx` input. Ignored for `.csv`. |
+| `--sn-column NAME_OR_INDEX` | No | auto-detect | Explicit serial number column name (case-insensitive) or 0-based index. Overrides auto-detection. |
+| `--pilot` | No | off | Preview mode: embed only the first N unique rows (see `--pilot-limit`). |
+| `--pilot-limit N` | No | `100` | Maximum unique rows embedded in `--pilot` mode. Must be >= 1. |
+| `--inbound PATH` | No | - | Optional second `.xlsx` or `.csv` (inbound list) embedded for cross-sheet checks. |
+| `--version` | No | - | Print the program version and exit. |
 
-## Project layout
+Without `--sn-column`, the serial number column is detected by header name (`SerialNumber`, `Serial Number`, `serial_number`, `SN`, case-insensitive); otherwise the first column is used.
+
+Exit codes: `0` success, `2` invalid input (missing file, unknown sheet or column, invalid `--pilot-limit`), `3` template placeholders left unreplaced.
+
+## Testing & Development
+
+The test suite uses only the standard library `unittest`:
+
+```bash
+pip install -r requirements.txt
+python -m unittest discover -s tests -v
+```
+
+CI (`.github/workflows/ci.yml`) runs a syntax check, the unit tests and a CLI smoke build on Python 3.10, 3.11 and 3.12 for every push and pull request to `main`. The live demo is published to GitHub Pages by `.github/workflows/deploy-demo.yml`.
+
+## Project Layout
 
 ```
-build.py                    CLI builder
-templates/dashboard.html    HTML/CSS/JS template with placeholders
-scripts/generate_mock_data.py
-examples/                   Fictional sample workbooks
-.github/workflows/          GitHub Pages deployment
+.
+├── .github/
+│   └── workflows/
+│       ├── ci.yml                 # Tests + CLI smoke build (Python 3.10-3.12)
+│       └── deploy-demo.yml        # Builds and deploys the GitHub Pages demo
+├── docs/
+│   └── demo-preview.png           # Dashboard screenshot used in this README
+├── examples/
+│   ├── sample_inventory.xlsx      # Fictional inventory workbook
+│   └── sample_inbound.xlsx        # Fictional inbound list
+├── scripts/
+│   └── generate_mock_data.py      # Regenerates the sample workbooks
+├── templates/
+│   └── dashboard.html             # HTML/CSS/JS template with placeholders
+├── tests/
+│   └── test_build.py              # Unit tests for build.py
+├── build.py                       # CLI builder
+├── requirements.txt
+├── CHANGELOG.md
+├── LICENSE
+└── README.md
 ```
 
 ## Roadmap
 
-- [ ] Multi-sheet input and configurable column mapping
+- [ ] Configurable column mapping (status, location and other display fields)
+- [ ] Multi-sheet merge into one dashboard
 - [ ] Optional client-side encryption of the embedded data
 - [ ] Barcode / camera scanning on mobile
 - [ ] Column filters and saved queries
 - [ ] i18n (language packs for UI strings)
 
+See [CHANGELOG.md](CHANGELOG.md) for release history.
+
 ## License
 
-[MIT](LICENSE) (c) 2026 hrh443-debug
+Released under the [MIT License](LICENSE). (c) 2026 hrh443-debug
