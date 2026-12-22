@@ -161,6 +161,38 @@ class TestSnColumn(unittest.TestCase):
                 build.sn_column(["SN", "Code", "X"], explicit=bad)
 
 
+class TestColumnMapping(unittest.TestCase):
+    def test_default_aliases_and_labels(self):
+        header = ["SN", "状态", "库位", "类别"]
+        result = build.resolve_columns(header)
+        self.assertEqual(result["indexes"], {"status": 1, "category": 3, "location": 2})
+        self.assertEqual(result["labels"], {"status": "状态", "category": "类别", "location": "库位"})
+
+    def test_missing_fields_fall_back_to_defaults(self):
+        result = build.resolve_columns(["SN", "Name"])
+        self.assertEqual(result["indexes"], {"status": -1, "category": -1, "location": -1})
+        self.assertEqual(result["labels"], {"status": "Status", "category": "Category", "location": "Warehouse"})
+
+    def test_explicit_name_and_index(self):
+        result = build.resolve_columns(["SN", "当前状态", "库位"], ["status= 当前状态 ", "location=2"])
+        self.assertEqual(result["indexes"]["status"], 1)
+        self.assertEqual(result["indexes"]["location"], 2)
+        self.assertEqual(result["labels"]["status"], "当前状态")
+
+    def test_explicit_invalid_specs(self):
+        header = ["SN", "状态"]
+        for specs in (
+            ["status"],
+            ["bogus=状态"],
+            ["status="],
+            ["status=Missing"],
+            ["status=9"],
+            ["status=状态", "status=0"],
+        ):
+            with self.subTest(specs=specs), self.assertRaises(ValueError):
+                build.resolve_columns(header, specs)
+
+
 class TestDedupe(unittest.TestCase):
     def test_dedupe(self):
         rows = [["a1", "first"], ["A1", "dup"], ["", "empty"], ["  ", "blank"], ["b2", "keep"], [" a1 ", "dup2"]]
@@ -220,6 +252,30 @@ class TestMain(TmpDirMixin, unittest.TestCase):
         html = self.assert_clean_html()
         self.assertIn(plain_b64({"header": ["Code", "SN"], "rows": [["x", "A"], ["z", "B"]]}), html)
         self.assertIn('"snIndex": 1', html)
+
+    def test_column_mapping_embedded_in_html(self):
+        mapped = self.tmp / "mapped.xlsx"
+        header = ["SN", "当前状态", "库位"]
+        rows = [["A1", "In Stock", "WH-1"], ["A2", "In Repair", "WH-2"]]
+        write_xlsx(mapped, [("Main", [header] + rows)])
+        code, _, err = self.run_main([
+            "--input", str(mapped), "--output", str(self.out),
+            "--sn-column", "SN", "--map", "status=当前状态", "--map", "location=2"])
+        self.assertEqual(code, 0, err)
+        html = self.assert_clean_html()
+        self.assertIn(plain_b64({"header": header, "rows": rows}), html)
+        self.assertIn('"status": 1', html)
+        self.assertIn('"location": 2', html)
+        self.assertIn('"category": -1', html)
+        self.assertIn('"status": "当前状态"', html)
+        self.assertIn('"location": "库位"', html)
+
+    def test_bad_column_mapping_returns_2(self):
+        code, _, err = self.run_main([
+            "--input", str(self.xlsx), "--output", str(self.out), "--map", "bogus=Name"])
+        self.assertEqual(code, 2)
+        self.assertIn("Unknown field", err)
+        self.assertFalse(self.out.exists())
 
     def test_pilot_limit(self):
         code, stdout, _ = self.run_main(

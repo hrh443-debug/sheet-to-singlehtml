@@ -10,6 +10,7 @@ Usage:
     python build.py --input ./examples/sample_inventory.xlsx --output ./dist/index.html
     python build.py --input ./examples/sample_inventory.xlsx --output ./dist/index.html --pilot
     python build.py --input ./examples/sample_inventory.csv --output ./dist/index.html --sn-column SerialNumber
+    python build.py --input ./inventory.xlsx --output ./dist/index.html --map status=状态 --map location=库位
 """
 from __future__ import annotations
 
@@ -28,12 +29,24 @@ import openpyxl
 
 warnings.filterwarnings("ignore")
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 HERE = Path(__file__).resolve().parent
 TEMPLATE = HERE / "templates" / "dashboard.html"
 PILOT_LIMIT = 100
 SN_HEADER_ALIASES = ("serialnumber", "serial number", "serial_number", "sn")
+
+# Canonical display fields used by the dashboard template.
+FIELD_HEADERS = {
+    "status": "Status",
+    "category": "Category",
+    "location": "Warehouse",
+}
+FIELD_ALIASES = {
+    "status": ("status", "state", "状态"),
+    "category": ("category", "类别", "分类"),
+    "location": ("warehouse", "location", "仓库", "库位", "位置"),
+}
 
 
 def cell_text(v) -> str:
@@ -116,6 +129,54 @@ def sn_column(header, explicit: str | None = None) -> int:
     return 0
 
 
+def find_column(header, ref, what="column") -> int:
+    """Resolve a column by exact (case-insensitive) header name or 0-based index."""
+    key = ref.strip().lower()
+    for i, h in enumerate(header):
+        if h.strip().lower() == key:
+            return i
+    try:
+        idx = int(ref)
+    except ValueError as exc:
+        raise ValueError("%s %r not found in header: %s" % (what, ref, header)) from exc
+    if idx < 0 or idx >= len(header):
+        raise ValueError("%s index %d out of range (0..%d)" % (what, idx, len(header) - 1))
+    return idx
+
+
+def resolve_columns(header, specs=()) -> dict:
+    """Map canonical display fields to source column indexes and display labels.
+
+    Unmapped fields are auto-detected by common header aliases and fall back to -1.
+    Each spec has the form ``field=name_or_index`` where field is one of
+    status, category, location.
+    """
+    indexes = {}
+    for field, aliases in FIELD_ALIASES.items():
+        indexes[field] = next(
+            (i for i, h in enumerate(header) if h.strip().lower() in aliases), -1
+        )
+    seen = set()
+    for spec in specs:
+        if "=" not in spec:
+            raise ValueError("Invalid column mapping %r (expected field=name_or_index)" % spec)
+        field, ref = (part.strip() for part in spec.split("=", 1))
+        if field not in FIELD_HEADERS:
+            raise ValueError("Unknown field %r in mapping %r (expected: %s)"
+                             % (field, spec, ", ".join(FIELD_HEADERS)))
+        if not ref:
+            raise ValueError("Empty column reference in mapping %r" % spec)
+        if field in seen:
+            raise ValueError("Duplicate mapping for field %r" % field)
+        seen.add(field)
+        indexes[field] = find_column(header, ref, what="Field %r column" % field)
+    labels = {
+        field: (header[idx] if idx >= 0 else FIELD_HEADERS[field])
+        for field, idx in indexes.items()
+    }
+    return {"indexes": indexes, "labels": labels}
+
+
 def dedupe(rows, sn_idx):
     seen, out = set(), []
     for r in rows:
@@ -142,6 +203,9 @@ def parse_args(argv=None):
                     help="Worksheet name or 0-based index for .xlsx input (default: first sheet)")
     ap.add_argument("--sn-column", default=None,
                     help="Explicit serial number column name or 0-based index (overrides auto-detection)")
+    ap.add_argument("--map", dest="columns", action="append", default=[], metavar="FIELD=COLUMN",
+                    help="Map a display field (%s) to a column name or 0-based index; repeatable"
+                         % ", ".join(FIELD_HEADERS))
     ap.add_argument("--pilot", action="store_true",
                     help="Preview mode: embed only the first N unique rows (see --pilot-limit)")
     ap.add_argument("--pilot-limit", type=int, default=PILOT_LIMIT,
@@ -168,6 +232,7 @@ def main(argv=None) -> int:
     try:
         header, rows = load_rows(src, sheet=args.sheet)
         sn_idx = sn_column(header, explicit=args.sn_column)
+        columns = resolve_columns(header, specs=args.columns)
     except ValueError as exc:
         print(str(exc), file=sys.stderr)
         return 2
@@ -200,6 +265,8 @@ def main(argv=None) -> int:
         "pilot": bool(args.pilot),
         "header": header,
         "snIndex": sn_idx,
+        "columns": columns["indexes"],
+        "columnLabels": columns["labels"],
     }
     raw = json.dumps({"header": header, "rows": rows}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     ib_raw = json.dumps(inbound, ensure_ascii=False, separators=(",", ":")).encode("utf-8")

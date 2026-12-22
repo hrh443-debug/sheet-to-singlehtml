@@ -187,17 +187,27 @@ function parseSerials(text){
   return out;
 }
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
-function col(name){return state.header.indexOf(name);}
+var DEFAULT_LABELS = {status:"Status", category:"Category", location:"Warehouse"};
+var COLS = META.columns || {};
+var LABELS = META.columnLabels || {};
+function colLabel(field){return LABELS[field] || DEFAULT_LABELS[field] || field;}
+function col(field){
+  var i = COLS[field];
+  if(i === undefined || i < 0) return state.header.indexOf(colLabel(field));
+  return i;
+}
+function cell(r, field){var i = col(field);return i >= 0 ? (r[i] || "") : "";}
 
 function statusTag(v){
   var c = /stock/i.test(v) ? "ok" : /repair|transit/i.test(v) ? "warn" : /retire/i.test(v) ? "err" : "";
   return '<span class="tag '+c+'">'+esc(v||"-")+'</span>';
 }
 
-function render(header, rows, missSet){
+function render(header, rows, missSet, statusIdx){
   var thead = document.querySelector("#resultTable thead"), tbody = document.querySelector("#resultTable tbody");
   thead.innerHTML = "<tr>"+header.map(function(h){return "<th>"+esc(h)+"</th>";}).join("")+"</tr>";
-  var sIdx = header.indexOf("Status"), nIdx = META.snIndex;
+  var sIdx = statusIdx === undefined ? header.indexOf(colLabel("status")) : statusIdx;
+  var nIdx = META.snIndex;
   tbody.innerHTML = rows.map(function(r){
     var miss = missSet && missSet.has(norm(r[0]));
     return '<tr class="'+(miss?"miss":"")+'">'+r.map(function(c,i){
@@ -225,15 +235,16 @@ function runOutbound(){
   /* Outbound Check: a serial is OK to ship only if it exists and is "In Stock". */
   var ids = parseSerials($("snInput").value), rows = [], bad = 0;
   ids.forEach(function(id){
-    var r = state.index.get(id), st = r ? r[col("Status")] : "", verdict;
+    var r = state.index.get(id), st = r ? cell(r, "status") : "", verdict;
     if(!r){ verdict = "Unknown serial"; bad++; }
     else if(/stock/i.test(st)){ verdict = "OK to ship"; }
     else { verdict = "Blocked: "+st; bad++; }
-    rows.push([id, r?r[col("Category")]:"", r?r[col("Warehouse")]:"", st||"", verdict]);
+    rows.push([id, r?cell(r, "category"):"", r?cell(r, "location"):"", st, verdict]);
   });
   $("resultTitle").textContent = "Outbound Check - "+(ids.length-bad)+" OK, "+bad+" blocked";
   var miss = new Set(rows.filter(function(r){return r[4]!=="OK to ship";}).map(function(r){return norm(r[0]);}));
-  render(["SerialNumber","Category","Warehouse","Status","Verdict"], rows, miss); setMiss(ids.length?bad:null);
+  render(["SerialNumber", colLabel("category"), colLabel("location"), colLabel("status"), "Verdict"],
+         rows, miss, 3); setMiss(ids.length?bad:null);
 }
 
 function runInbound(){
@@ -245,11 +256,11 @@ function runInbound(){
   ids.forEach(function(id){
     var r = state.index.get(id);
     if(!r) missing++;
-    rows.push([id, r?"Registered":"Not in inventory", r?r[col("Warehouse")]:"", r?r[col("Status")]:""]);
+    rows.push([id, r?"Registered":"Not in inventory", r?cell(r, "location"):"", r?cell(r, "status"):""]);
   });
   $("resultTitle").textContent = "Inbound Check"+(fromSheet?" (embedded sample list)":"")+" - "+(ids.length-missing)+" registered, "+missing+" not in inventory";
   var miss = new Set(rows.filter(function(r){return r[1]!=="Registered";}).map(function(r){return norm(r[0]);}));
-  render(["SerialNumber","Match","Warehouse","Status"], rows, miss); setMiss(ids.length?missing:null);
+  render(["SerialNumber","Match", colLabel("location"), colLabel("status")], rows, miss, 2); setMiss(ids.length?missing:null);
 }
 
 var TABS = {
@@ -296,10 +307,10 @@ async function init(){
   d.rows.forEach(function(r){ state.index.set(norm(r[META.snIndex]), r); });
   try{ state.inbound = await decode(INBOUND_GZ, INBOUND_PLAIN); }catch(e){}
 
-  var si = col("Status");
+  var statusOf = function(r){ return cell(r, "status"); };
   $("kTotal").textContent = d.rows.length.toLocaleString();
-  $("kStock").textContent = d.rows.filter(function(r){return /stock/i.test(r[si]);}).length.toLocaleString();
-  $("kRepair").textContent = d.rows.filter(function(r){return /repair/i.test(r[si]);}).length.toLocaleString();
+  $("kStock").textContent = d.rows.filter(function(r){return /stock/i.test(statusOf(r));}).length.toLocaleString();
+  $("kRepair").textContent = d.rows.filter(function(r){return /repair/i.test(statusOf(r));}).length.toLocaleString();
   $("foot").textContent = "Source: "+META.source+" | built "+META.builtAt+" | "+META.embeddedRows+" rows embedded"+(META.pilot?" (pilot preview)":"")+" | runs 100% offline";
 
   Array.prototype.forEach.call($("seg").children, function(b){

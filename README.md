@@ -26,6 +26,7 @@ Open the output with a double-click: no server, no network, no upload.
 - **Excel and CSV input**: `.xlsx` (any worksheet by name or index) and UTF-8 / UTF-8-BOM `.csv`.
 - **Three scenarios**: *Lookup* (status by serial number), *Outbound Check* (only in-stock assets are cleared), *Inbound Check* (compare a received list against inventory).
 - **Smart serial-number handling**: auto-detects the serial number column by header, or set it explicitly; duplicate and empty serials are removed (case-insensitive).
+- **Configurable column mapping**: map the `status`, `category` and `location` display fields to any source column by name or index with repeatable `--map FIELD=COLUMN`; unmapped fields are auto-detected by common English/Chinese header aliases.
 - **Responsive UI**: 3-segment sliding switcher, 4 compact KPI cards, dark mode, and a mobile layout at <= 960px.
 - **Minimal build dependency**: only `openpyxl` is needed to run the builder.
 
@@ -53,6 +54,10 @@ python build.py --input ./examples/sample_inventory.xlsx \
                 --inbound ./examples/sample_inbound.xlsx \
                 --output ./dist/index.html
 
+# 3d. map display fields to non-default column names (repeatable)
+python build.py --input ./inventory.xlsx --output ./dist/index.html \
+                --map status=状态 --map location=库位 --map category=类别
+
 # 4. open dist/index.html in any modern browser
 ```
 
@@ -66,12 +71,17 @@ Preview a large sheet quickly with `--pilot` (first 100 unique rows) or `--pilot
 | `--output PATH` | Yes | - | Path of the single-file HTML to write. Parent folders are created if needed. |
 | `--sheet NAME_OR_INDEX` | No | first sheet | Worksheet name or 0-based index for `.xlsx` input. Ignored for `.csv`. |
 | `--sn-column NAME_OR_INDEX` | No | auto-detect | Explicit serial number column name (case-insensitive) or 0-based index. Overrides auto-detection. |
+| `--map FIELD=COLUMN` | No | auto-detect | Map a display field (`status`, `category` or `location`) to a column name (case-insensitive) or 0-based index. Repeatable; unknown fields, duplicate fields and missing columns are errors. |
 | `--pilot` | No | off | Preview mode: embed only the first N unique rows (see `--pilot-limit`). |
 | `--pilot-limit N` | No | `100` | Maximum unique rows embedded in `--pilot` mode. Must be >= 1. |
 | `--inbound PATH` | No | - | Optional second `.xlsx` or `.csv` (inbound list) embedded for cross-sheet checks. |
 | `--version` | No | - | Print the program version and exit. |
 
 Without `--sn-column`, the serial number column is detected by header name (`SerialNumber`, `Serial Number`, `serial_number`, `SN`, case-insensitive); otherwise the first column is used.
+
+Without `--map`, display fields are detected by common header aliases: `status` (`Status`, `State`, `状态`), `category` (`Category`, `类别`, `分类`) and `location` (`Warehouse`, `Location`, `仓库`, `库位`, `位置`). A field with no matching column is simply left empty in the dashboard. Mapped header names are also used as column labels in check results.
+
+Example: `--map status=状态 --map location=2` reads the status from the `状态` column and the location from the third column (0-based index `2`).
 
 Exit codes: `0` success, `2` invalid input (missing file, unknown sheet or column, invalid `--pilot-limit`), `3` template placeholders left unreplaced.
 
@@ -115,7 +125,6 @@ CI (`.github/workflows/ci.yml`) runs a syntax check, the unit tests and a CLI sm
 
 ## Roadmap
 
-- [ ] Configurable column mapping (status, location and other display fields)
 - [ ] Multi-sheet merge into one dashboard
 - [ ] Optional client-side encryption of the embedded data
 - [ ] Barcode / camera scanning on mobile

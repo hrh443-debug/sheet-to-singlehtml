@@ -7,10 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-22
+
 ### Added
 
+- `--map FIELD=COLUMN` CLI option (repeatable) to map `status`, `category` and `location` display fields to a source column by name (case-insensitive) or 0-based index, with clear errors for unknown fields, duplicate fields and missing columns.
+- Auto-detection of those fields by common English/Chinese header aliases, and mapped header names are reused as result-table labels.
 - `examples/sample_inventory.csv` generated alongside the Excel workbooks by `scripts/generate_mock_data.py`, making the CSV Quick Start command runnable out of the box.
-- Unit test verifying `examples/sample_inventory.csv` matches `examples/sample_inventory.xlsx` and builds cleanly via `build.py`.
+- Unit tests covering column mapping, invalid mappings, and the sample CSV build.
 
 ## [0.1.0] - 2026-12-14
 
@@ -35,5 +39,6 @@ First public release.
 - GitHub Actions CI (`.github/workflows/ci.yml`): syntax check, unit tests and a CLI smoke build on Python 3.10, 3.11 and 3.12.
 - GitHub Pages online demo deployed by `.github/workflows/deploy-demo.yml`: https://hrh443-debug.github.io/sheet-to-singlehtml/
 
-[Unreleased]: https://github.com/hrh443-debug/sheet-to-singlehtml/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/hrh443-debug/sheet-to-singlehtml/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/hrh443-debug/sheet-to-singlehtml/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/hrh443-debug/sheet-to-singlehtml/releases/tag/v0.1.0
