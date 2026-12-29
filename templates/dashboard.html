@@ -35,6 +35,7 @@ html,body{margin:0}
 body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:14px;line-height:1.6;transition:background .2s,color .2s}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
+button,.brand,.kpis,.panel h2{-webkit-user-select:none;user-select:none}
 .app{max-width:1080px;margin:0 auto;padding:18px 20px 40px}
 .topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .brand{display:flex;align-items:center;gap:10px}
@@ -198,8 +199,9 @@ function col(field){
 }
 function cell(r, field){var i = col(field);return i >= 0 ? (r[i] || "") : "";}
 
+function inStock(v){return /^IN\s+STOCK$/.test(norm(v));}
 function statusTag(v){
-  var c = /stock/i.test(v) ? "ok" : /repair|transit/i.test(v) ? "warn" : /retire/i.test(v) ? "err" : "";
+  var c = inStock(v) ? "ok" : /repair|transit/i.test(v) ? "warn" : /retire/i.test(v) ? "err" : "";
   return '<span class="tag '+c+'">'+esc(v||"-")+'</span>';
 }
 
@@ -237,7 +239,7 @@ function runOutbound(){
   ids.forEach(function(id){
     var r = state.index.get(id), st = r ? cell(r, "status") : "", verdict;
     if(!r){ verdict = "Unknown serial"; bad++; }
-    else if(/stock/i.test(st)){ verdict = "OK to ship"; }
+    else if(inStock(st)){ verdict = "OK to ship"; }
     else { verdict = "Blocked: "+st; bad++; }
     rows.push([id, r?cell(r, "category"):"", r?cell(r, "location"):"", st, verdict]);
   });
@@ -260,7 +262,7 @@ function runInbound(){
   });
   $("resultTitle").textContent = "Inbound Check"+(fromSheet?" (embedded sample list)":"")+" - "+(ids.length-missing)+" registered, "+missing+" not in inventory";
   var miss = new Set(rows.filter(function(r){return r[1]!=="Registered";}).map(function(r){return norm(r[0]);}));
-  render(["SerialNumber","Match", colLabel("location"), colLabel("status")], rows, miss, 2); setMiss(ids.length?missing:null);
+  render(["SerialNumber","Match", colLabel("location"), colLabel("status")], rows, miss, 3); setMiss(ids.length?missing:null);
 }
 
 var TABS = {
@@ -309,7 +311,7 @@ async function init(){
 
   var statusOf = function(r){ return cell(r, "status"); };
   $("kTotal").textContent = d.rows.length.toLocaleString();
-  $("kStock").textContent = d.rows.filter(function(r){return /stock/i.test(statusOf(r));}).length.toLocaleString();
+  $("kStock").textContent = d.rows.filter(function(r){return inStock(statusOf(r));}).length.toLocaleString();
   $("kRepair").textContent = d.rows.filter(function(r){return /repair/i.test(statusOf(r));}).length.toLocaleString();
   $("foot").textContent = "Source: "+META.source+" | built "+META.builtAt+" | "+META.embeddedRows+" rows embedded"+(META.pilot?" (pilot preview)":"")+" | runs 100% offline";
 
