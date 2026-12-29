@@ -9,6 +9,8 @@ import datetime as dt
 import gzip
 import io
 import json
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -269,6 +271,18 @@ class TestMain(TmpDirMixin, unittest.TestCase):
         self.assertIn('"category": -1', html)
         self.assertIn('"status": "当前状态"', html)
         self.assertIn('"location": "库位"', html)
+
+    @unittest.skipUnless(shutil.which("node"), "dashboard smoke test needs Node.js")
+    def test_outbound_stock_status(self):
+        src = self.tmp / "stock.csv"
+        write_text(src, "SN,Warehouse,Availability\n"
+                   "A,Stockholm,In Stock\nB,Stockholm,Out of Stock\n"
+                   "C,Stockholm,Not in Stock\nD,Stockholm,Awaiting restock\n"
+                   "E,Stockholm, in  STOCK \nF,Stockholm,\n")
+        code, _, err = self.run_main([
+            "--input", str(src), "--output", str(self.out), "--map", "status=Availability"])
+        self.assertEqual(code, 0, err)
+        subprocess.run(["node", str(ROOT / "tests" / "check_stock.cjs"), str(self.out)], check=True)
 
     def test_bad_column_mapping_returns_2(self):
         code, _, err = self.run_main([

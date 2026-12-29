@@ -83,11 +83,13 @@ Without `--map`, display fields are detected by common header aliases: `status` 
 
 Example: `--map status=状态 --map location=2` reads the status from the `状态` column and the location from the third column (0-based index `2`).
 
+Outbound Check clears a serial only when its status is **In Stock** (ignoring case and extra whitespace). Other values, including **Out of Stock**, blank statuses and missing status columns, are blocked. The stock count and green status labels use the same rule.
+
 Exit codes: `0` success, `2` invalid input (missing file, unknown sheet or column, invalid `--pilot-limit`), `3` template placeholders left unreplaced.
 
 ## Testing & Development
 
-The test suite uses only the standard library `unittest`:
+The test suite uses `unittest`. If Node.js is on PATH, it also runs a dashboard smoke test with no npm packages.
 
 ```bash
 pip install -r requirements.txt
