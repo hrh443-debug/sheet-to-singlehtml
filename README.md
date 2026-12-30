@@ -24,6 +24,7 @@ Open the output with a double-click: no server, no network, no upload.
 - **Local-first**: rows are serialized to JSON, gzip-compressed and embedded as base64. The browser decompresses them locally with `DecompressionStream`; a plain base64 copy is embedded as a fallback. Serial numbers never leave your device.
 - **One file, zero runtime dependencies**: the output is a single self-contained `.html` (no CDN, no external scripts or fonts) that you can email, archive or host as a static page.
 - **Excel and CSV input**: `.xlsx` (any worksheet by name or index) and UTF-8 / UTF-8-BOM `.csv`.
+- **Multi-sheet merge**: combine multiple files and/or worksheets into one dashboard, with unioned headers, normalized serial-number and display-field aliases, source tracking and configurable duplicate-serial conflict handling.
 - **Three scenarios**: *Lookup* (status by serial number), *Outbound Check* (only in-stock assets are cleared), *Inbound Check* (compare a received list against inventory).
 - **Smart serial-number handling**: auto-detects the serial number column by header, or set it explicitly; duplicate and empty serials are removed (case-insensitive).
 - **Configurable column mapping**: map the `status`, `category` and `location` display fields to any source column by name or index with repeatable `--map FIELD=COLUMN`; unmapped fields are auto-detected by common English/Chinese header aliases.
@@ -58,6 +59,13 @@ python build.py --input ./examples/sample_inventory.xlsx \
 python build.py --input ./inventory.xlsx --output ./dist/index.html \
                 --map status=状态 --map location=库位 --map category=类别
 
+# 3e. merge every worksheet of a workbook into one dashboard
+python build.py --input ./examples/sample_inventory.xlsx --all-sheets --output ./dist/merged.html
+
+# 3f. merge multiple files, keep the last record on duplicate serials
+python build.py --input ./warehouse_a.xlsx --input ./warehouse_b.csv \
+                --on-conflict last --output ./dist/merged.html
+
 # 4. open dist/index.html in any modern browser
 ```
 
@@ -67,9 +75,13 @@ Preview a large sheet quickly with `--pilot` (first 100 unique rows) or `--pilot
 
 | Option | Required | Default | Description |
 | --- | --- | --- | --- |
-| `--input PATH` | Yes | - | Path to the input `.xlsx` or `.csv` file. The first row is the header. |
+| `--input PATH` | Yes | - | Path to an input `.xlsx` or `.csv` file. Repeat to merge multiple files. The first row is the header. |
 | `--output PATH` | Yes | - | Path of the single-file HTML to write. Parent folders are created if needed. |
-| `--sheet NAME_OR_INDEX` | No | first sheet | Worksheet name or 0-based index for `.xlsx` input. Ignored for `.csv`. |
+| `--sheet NAME_OR_INDEX` | No | first sheet | Worksheet name or 0-based index for `.xlsx` input. Repeatable: one value applies to all inputs, or supply one per `--input`. Ignored for `.csv`. |
+| `--all-sheets` | No | off | Merge every worksheet of each `.xlsx` input. Cannot be combined with `--sheet`. |
+| `--on-conflict POLICY` | No | `first` | Duplicate serial handling when merging: `first` (keep earliest), `last` (keep latest), `skip` (drop all conflicting rows). |
+| `--source-column NAME` | No | `Source` | Name of the source-tracking column added in merged builds. |
+| `--no-source-column` | No | off | Omit the source-tracking column in merged builds. |
 | `--sn-column NAME_OR_INDEX` | No | auto-detect | Explicit serial number column name (case-insensitive) or 0-based index. Overrides auto-detection. |
 | `--map FIELD=COLUMN` | No | auto-detect | Map a display field (`status`, `category` or `location`) to a column name (case-insensitive) or 0-based index. Repeatable; unknown fields, duplicate fields and missing columns are errors. |
 | `--pilot` | No | off | Preview mode: embed only the first N unique rows (see `--pilot-limit`). |
@@ -83,7 +95,17 @@ Without `--map`, display fields are detected by common header aliases: `status` 
 
 Example: `--map status=状态 --map location=2` reads the status from the `状态` column and the location from the third column (0-based index `2`).
 
-Exit codes: `0` success, `2` invalid input (missing file, unknown sheet or column, invalid `--pilot-limit`), `3` template placeholders left unreplaced.
+### Multi-sheet merge
+
+When more than one sheet is selected (via repeated `--input`, repeated `--sheet` or `--all-sheets`), the builder merges them into a single dashboard:
+
+- **Header union**: columns are combined in first-seen order; rows from sheets missing a column get empty cells.
+- **Alias normalization**: serial numbers and display fields are copied into the unified columns even when sheets use different headers (e.g. `SN` and `SerialNumber`, `状态` and `Status`), so lookup, outbound and inbound checks work across all sources.
+- **Source tracking**: a `Source` column (`<file> / <sheet>`) is appended by default; customize it with `--source-column NAME` or disable it with `--no-source-column`. Per-sheet row counts are also shown in the dashboard footer.
+- **Conflicts**: case-insensitive duplicate serials follow `--on-conflict` (`first` by default, matching single-sheet behavior).
+- `--sn-column` and `--map` are applied to every source sheet individually, so each sheet must contain the referenced column.
+
+Exit codes: `0` success, `2` invalid input (missing file, unknown sheet or column, invalid `--pilot-limit`, conflicting merge options), `3` template placeholders left unreplaced.
 
 ## Testing & Development
 
@@ -107,8 +129,8 @@ CI (`.github/workflows/ci.yml`) runs a syntax check, the unit tests and a CLI sm
 ├── docs/
 │   └── demo-preview.png           # Dashboard screenshot used in this README
 ├── examples/
-│   ├── sample_inventory.xlsx      # Fictional inventory workbook
-│   ├── sample_inventory.csv       # Fictional inventory CSV (same 150 rows)
+│   ├── sample_inventory.xlsx      # Fictional inventory workbook (Inventory + WarehouseB sheets)
+│   ├── sample_inventory.csv       # Fictional inventory CSV (same 150 rows as Inventory)
 │   └── sample_inbound.xlsx        # Fictional inbound list
 ├── scripts/
 │   └── generate_mock_data.py      # Regenerates the sample workbooks
@@ -125,7 +147,7 @@ CI (`.github/workflows/ci.yml`) runs a syntax check, the unit tests and a CLI sm
 
 ## Roadmap
 
-- [ ] Multi-sheet merge into one dashboard
+- [x] Multi-sheet merge into one dashboard
 - [ ] Optional client-side encryption of the embedded data
 - [ ] Barcode / camera scanning on mobile
 - [ ] Column filters and saved queries

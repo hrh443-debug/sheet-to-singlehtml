@@ -52,6 +52,19 @@ def main() -> None:
         ws.append(r)
     for col, width in zip("ABCDEFGH", (18, 12, 18, 10, 14, 12, 16, 20)):
         ws.column_dimensions[col].width = width
+
+    # Second worksheet with different column order and aliases (SN / Status / Warehouse)
+    # to demonstrate --all-sheets merging and conflict handling.
+    ws_b = wb.create_sheet("WarehouseB")
+    ws_b.append(["SN", "Warehouse", "Status", "Category", "Note"])
+    rnd_b = random.Random(2027)
+    for i in range(1, 4):
+        ws_b.append([sn(i), "Warehouse-B", "In Stock", "Router", "Re-verified"])
+    for i in range(1, 8):
+        ws_b.append(["SN2026BX%06d" % i, "Warehouse-B", rnd_b.choice(STATUSES),
+                     rnd_b.choice(list(CATEGORIES)), "New arrival"])
+    for col, width in zip("ABCDE", (18, 14, 12, 12, 14)):
+        ws_b.column_dimensions[col].width = width
     wb.save(OUT / "sample_inventory.xlsx")
 
     csv_path = OUT / "sample_inventory.csv"
@@ -77,7 +90,7 @@ def main() -> None:
         ws2.column_dimensions[col].width = width
     wb2.save(OUT / "sample_inbound.xlsx")
 
-    print("Wrote %s (%d rows)" % (OUT / "sample_inventory.xlsx", len(rows)))
+    print("Wrote %s (%d + %d rows across 2 sheets)" % (OUT / "sample_inventory.xlsx", len(rows), len(ws_b["A"]) - 1))
     print("Wrote %s (%d rows)" % (csv_path, len(rows)))
     print("Wrote %s (%d rows)" % (OUT / "sample_inbound.xlsx", len(ids)))
 

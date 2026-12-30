@@ -33,3 +33,6 @@ jobs:
 
       - name: Smoke test CLI build
         run: python build.py --input ./examples/sample_inventory.xlsx --inbound ./examples/sample_inbound.xlsx --output "${RUNNER_TEMP}/smoke.html" --pilot
+
+      - name: Smoke test multi-sheet merge
+        run: python build.py --input ./examples/sample_inventory.xlsx --all-sheets --on-conflict last --output "${RUNNER_TEMP}/merged.html" --pilot

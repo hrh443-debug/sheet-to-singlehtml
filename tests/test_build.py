@@ -9,6 +9,7 @@ import datetime as dt
 import gzip
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -342,6 +343,223 @@ class TestMain(TmpDirMixin, unittest.TestCase):
         html = self.assert_clean_html()
         self.assertIn('"uniqueRows": 150', html)
         self.assertIn('"embeddedRows": 150', html)
+
+
+class BuildMixin(TmpDirMixin):
+    def run_main(self, argv):
+        out, err = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            try:
+                code = build.main(argv)
+            except SystemExit as exc:
+                code = exc.code
+        return code, out.getvalue(), err.getvalue()
+
+    def assert_clean_html(self, out=None):
+        out = out or self.out
+        self.assertTrue(out.is_file())
+        html = out.read_text(encoding="utf-8")
+        for ph in PLACEHOLDERS:
+            self.assertNotIn(ph, html)
+        self.assertFalse(list(out.parent.glob("*.tmp*")))
+        return html
+
+
+class TestResolveConflicts(unittest.TestCase):
+    def test_first_last_skip(self):
+        rows = [["a1", "v1"], ["A1", "v2"], ["b2", "b"], [" a1 ", "v3"], ["", "blank"], ["B2", "b2"]]
+        self.assertEqual(build.resolve_conflicts(rows, 0, "first"),
+                         [["a1", "v1"], ["b2", "b"]])
+        self.assertEqual(build.resolve_conflicts(rows, 0, "last"),
+                         [[" a1 ", "v3"], ["B2", "b2"]])
+        self.assertEqual(build.resolve_conflicts(rows, 0, "skip"), [])
+
+    def test_invalid_policy(self):
+        with self.assertRaises(ValueError):
+            build.resolve_conflicts([["A1"]], 0, "bogus")
+
+
+class TestMergeSources(TmpDirMixin, unittest.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.book = self.tmp / "book.xlsx"
+        write_xlsx(self.book, [
+            ("A", [["SN", "Status", "Qty"], ["S1", "In Stock", "1"], ["S2", "In Repair", "2"]]),
+            ("B", [["SerialNumber", "状态", "Note"], ["S1", "In Use", "x"], ["S3", "In Stock", "y"]]),
+        ])
+        self.sources = build.collect_sources([str(self.book)], all_sheets=True)
+
+    def test_collect_all_sheets(self):
+        self.assertEqual(len(self.sources), 2)
+        self.assertEqual([s["sheet"] for s in self.sources], ["A", "B"])
+        self.assertEqual([s["snIndex"] for s in self.sources], [0, 0])
+        self.assertEqual(self.sources[1]["columnMap"]["status"], 1)
+
+    def test_union_header_and_field_normalization(self):
+        m = build.merge_sources(self.sources)
+        self.assertEqual(m["header"], ["SN", "Status", "Qty", "SerialNumber", "状态", "Note", "Source"])
+        self.assertEqual(m["snIndex"], 0)
+        self.assertEqual(m["columns"]["indexes"], {"status": 1, "category": -1, "location": -1})
+        self.assertEqual(m["columns"]["labels"], {"status": "Status", "category": "Category", "location": "Warehouse"})
+        self.assertEqual(m["totalRows"], 4)
+        self.assertEqual(m["uniqueRows"], 3)
+        rows = {r[0]: r for r in m["rows"]}
+        self.assertEqual(rows["S1"][1], "In Stock")  # first-wins
+        self.assertEqual(rows["S1"][6], "book.xlsx / A")
+        self.assertEqual(rows["S3"][1], "In Stock")  # alias 状态 -> unified Status
+        self.assertEqual(rows["S3"][3], "S3")        # alias SerialNumber -> unified SN
+        self.assertEqual(rows["S3"][6], "book.xlsx / B")
+
+    def test_conflict_policies(self):
+        for policy, expected in (("first", "In Stock"), ("last", "In Use"), ("skip", None)):
+            with self.subTest(policy=policy):
+                m = build.merge_sources(self.sources, conflict=policy)
+                rows = {r[0]: r for r in m["rows"]}
+                self.assertEqual("S1" in rows, expected is not None)
+                if expected is not None:
+                    self.assertEqual(rows["S1"][1], expected)
+                self.assertEqual(m["uniqueRows"], 2 if expected is None else 3)
+
+    def test_no_source_column(self):
+        m = build.merge_sources(self.sources, include_source=False)
+        self.assertEqual(m["sourceColumn"], None)
+        self.assertNotIn("Source", m["header"])
+
+    def test_custom_source_column(self):
+        m = build.merge_sources(self.sources, source_column="Origin")
+        self.assertEqual(m["header"][-1], "Origin")
+        self.assertEqual(m["sourceColumn"], "Origin")
+
+    def test_source_column_name_collision(self):
+        with self.assertRaises(ValueError):
+            build.merge_sources(self.sources, source_column="Status")
+
+
+class TestMergeMain(BuildMixin, unittest.TestCase):
+    def setUp(self):
+        super().setUp()
+        self.out = self.tmp / "out" / "merged.html"
+        self.book = self.tmp / "book.xlsx"
+        write_xlsx(self.book, [
+            ("A", [["SN", "Status", "Qty"], ["S1", "In Stock", "1"], ["S2", "In Repair", "2"]]),
+            ("B", [["SerialNumber", "状态", "Note"], ["S1", "In Use", "x"], ["S3", "In Stock", "y"]]),
+        ])
+
+    def test_all_sheets_build(self):
+        code, stdout, err = self.run_main(["--input", str(self.book), "--all-sheets", "--output", str(self.out)])
+        self.assertEqual(code, 0, err)
+        html = self.assert_clean_html()
+        self.assertIn('"merged": true', html)
+        self.assertIn('"sourceColumn": "Source"', html)
+        self.assertIn('"totalRows": 4', html)
+        self.assertIn('"uniqueRows": 3', html)
+        self.assertIn('"embeddedRows": 3', html)
+        self.assertIn('"sheet": "A"', html)
+        self.assertIn('"sheet": "B"', html)
+        self.assertIn("Merged 2 sheets: 4 rows", stdout)
+
+    def test_multiple_inputs(self):
+        other = self.tmp / "other.csv"
+        write_text(other, "SN,Status,Qty\nS3,In Stock,9\nS4,Retired,1\n")
+        code, _, err = self.run_main([
+            "--input", str(self.book), "--input", str(other), "--sheet", "A", "--output", str(self.out)])
+        self.assertEqual(code, 0, err)
+        html = self.assert_clean_html()
+        self.assertIn('"totalRows": 4', html)
+        self.assertIn('"uniqueRows": 4', html)
+        self.assertIn('"source": "2 sheets from 2 files"', html)
+
+    def test_per_file_sheet_selection(self):
+        other = self.tmp / "other.xlsx"
+        write_xlsx(other, [("X", [["SN"], ["S1"]]), ("Y", [["SN"], ["Y1"]])])
+        code, _, err = self.run_main([
+            "--input", str(self.book), "--input", str(other),
+            "--sheet", "B", "--sheet", "1", "--output", str(self.out)])
+        self.assertEqual(code, 0, err)
+        html = self.assert_clean_html()
+        self.assertIn('"sheet": "B"', html)
+        self.assertIn('"sheet": "Y"', html)
+        self.assertNotIn('"sheet": "A"', html)
+
+    def test_conflict_policies_cli(self):
+        for policy, expect_rows, expected_status in (("first", 3, "In Stock"),
+                                                     ("last", 3, "In Use"),
+                                                     ("skip", 2, None)):
+            with self.subTest(policy=policy):
+                code, _, err = self.run_main([
+                    "--input", str(self.book), "--all-sheets",
+                    "--on-conflict", policy, "--output", str(self.out)])
+                self.assertEqual(code, 0, err)
+                html = self.assert_clean_html()
+                self.assertIn('"embeddedRows": %d' % expect_rows, html)
+                self.assertIn('"conflictPolicy": "%s"' % policy, html)
+                payload = json.loads(base64.b64decode(
+                    re.search(r'var DATA_PLAIN = "([^"]+)";', html).group(1)).decode("utf-8"))
+                row_s1 = next((r for r in payload["rows"] if r[0] == "S1"), None)
+                if expected_status is None:
+                    self.assertIsNone(row_s1)
+                else:
+                    self.assertEqual(row_s1[1], expected_status)
+
+    def test_no_source_column_cli(self):
+        code, _, err = self.run_main([
+            "--input", str(self.book), "--all-sheets", "--no-source-column", "--output", str(self.out)])
+        self.assertEqual(code, 0, err)
+        html = self.assert_clean_html()
+        self.assertIn('"sourceColumn": null', html)
+        payload = json.loads(base64.b64decode(
+            re.search(r'var DATA_PLAIN = "([^"]+)";', html).group(1)).decode("utf-8"))
+        self.assertNotIn("Source", payload["header"])
+
+    def test_single_input_backward_compatible(self):
+        code, _, err = self.run_main(["--input", str(self.book), "--output", str(self.out)])
+        self.assertEqual(code, 0, err)
+        html = self.assert_clean_html()
+        self.assertIn('"merged": false', html)
+        self.assertIn('"sourceColumn": null', html)
+        self.assertIn('"uniqueRows": 2', html)
+        self.assertIn('"source": "book.xlsx"', html)
+
+    def test_map_and_pilot_with_merge(self):
+        mapped = self.tmp / "mapped.xlsx"
+        write_xlsx(mapped, [
+            ("A", [["SN", "Code", "Status"], ["S1", "C1", "In Stock"], ["S2", "C2", "In Repair"]]),
+            ("B", [["SN", "Code", "Status"], ["S3", "C3", "In Stock"]]),
+        ])
+        code, _, err = self.run_main([
+            "--input", str(mapped), "--all-sheets", "--map", "status=Code",
+            "--pilot", "--pilot-limit", "2", "--output", str(self.out)])
+        self.assertEqual(code, 0, err)
+        html = self.assert_clean_html()
+        self.assertIn('"embeddedRows": 2', html)
+        self.assertIn('"uniqueRows": 3', html)
+        self.assertIn('"pilot": true', html)
+        self.assertIn('"status": 1', html)
+
+    def test_example_all_sheets(self):
+        sample = build.HERE / "examples" / "sample_inventory.xlsx"
+        code, _, err = self.run_main(["--input", str(sample), "--all-sheets", "--output", str(self.out)])
+        self.assertEqual(code, 0, err)
+        html = self.assert_clean_html()
+        self.assertIn('"totalRows": 160', html)
+        self.assertIn('"uniqueRows": 157', html)
+        self.assertIn('"embeddedRows": 157', html)
+        self.assertIn('"sheet": "WarehouseB"', html)
+
+    def test_invalid_merge_args(self):
+        cases = [
+            (["--input", str(self.book), "--all-sheets", "--sheet", "A"], "Cannot combine"),
+            (["--input", str(self.book), "--input", str(self.book), "--sheet", "A", "--sheet", "0", "--sheet", "1"],
+             "Number of --sheet"),
+            (["--input", str(self.tmp / "missing.xlsx"), "--all-sheets"], "not found"),
+            (["--input", str(self.book), "--all-sheets", "--on-conflict", "bogus"], "invalid choice"),
+        ]
+        for argv, message in cases:
+            with self.subTest(argv=argv):
+                code, _, err = self.run_main(argv + ["--output", str(self.out)])
+                self.assertEqual(code, 2)
+                self.assertIn(message, err)
+                self.assertFalse(self.out.exists())
 
 
 if __name__ == "__main__":

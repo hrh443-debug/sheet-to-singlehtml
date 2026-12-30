@@ -157,7 +157,8 @@ var INBOUND_PLAIN = "__INBOUND_PLAIN_B64__";
 (function(){
 "use strict";
 var $ = function(id){return document.getElementById(id);};
-var state = {tab:"lookup", header:[], rows:[], index:new Map(), inbound:{header:[],rows:[]}, last:[], lastHeader:[]};
+var state = {tab:"lookup", header:[], rows:[], snIndex:(META.snIndex === undefined ? 0 : META.snIndex),
+             index:new Map(), inbound:{header:[],rows:[]}, last:[], lastHeader:[]};
 
 function b64ToBytes(b64){
   var bin = atob(b64), n = bin.length, u = new Uint8Array(n);
@@ -207,12 +208,12 @@ function render(header, rows, missSet, statusIdx){
   var thead = document.querySelector("#resultTable thead"), tbody = document.querySelector("#resultTable tbody");
   thead.innerHTML = "<tr>"+header.map(function(h){return "<th>"+esc(h)+"</th>";}).join("")+"</tr>";
   var sIdx = statusIdx === undefined ? header.indexOf(colLabel("status")) : statusIdx;
-  var nIdx = META.snIndex;
+  var nIdx = state.snIndex;
   tbody.innerHTML = rows.map(function(r){
-    var miss = missSet && missSet.has(norm(r[0]));
+    var miss = missSet && missSet.has(norm(r[nIdx]));
     return '<tr class="'+(miss?"miss":"")+'">'+r.map(function(c,i){
       if(i===sIdx && !miss) return "<td>"+statusTag(c)+"</td>";
-      return '<td class="'+(i===0?"sn":"")+'">'+esc(c)+"</td>";
+      return '<td class="'+(i===nIdx?"sn":"")+'">'+esc(c)+"</td>";
     }).join("")+"</tr>";
   }).join("");
   $("emptyMsg").hidden = rows.length>0;
@@ -226,7 +227,12 @@ function runLookup(){
   var ids = parseSerials($("snInput").value), hit = [], miss = [];
   ids.forEach(function(id){ var r = state.index.get(id); if(r) hit.push(r); else miss.push(id); });
   var header = state.header.slice(), rows = hit.slice(), missSet = new Set(miss);
-  miss.forEach(function(id){ var r = new Array(header.length).fill(""); r[0]=id; r[header.length>5?5:header.length-1]="NOT FOUND"; rows.push(r); });
+  var nfIdx = header.length>5 ? 5 : header.length-1;
+  if(nfIdx === state.snIndex) nfIdx = (nfIdx + 1) % header.length;
+  miss.forEach(function(id){
+    var r = new Array(header.length).fill("");
+    r[state.snIndex]=id; r[nfIdx]="NOT FOUND"; rows.push(r);
+  });
   $("resultTitle").textContent = "Results - "+hit.length+" found, "+miss.length+" not found";
   render(header, rows, missSet); setMiss(ids.length?miss.length:null);
 }
@@ -304,14 +310,19 @@ async function init(){
 
   var d = await decode(DATA_GZ, DATA_PLAIN);
   state.header = d.header; state.rows = d.rows;
-  d.rows.forEach(function(r){ state.index.set(norm(r[META.snIndex]), r); });
+  d.rows.forEach(function(r){ state.index.set(norm(r[state.snIndex]), r); });
   try{ state.inbound = await decode(INBOUND_GZ, INBOUND_PLAIN); }catch(e){}
 
   var statusOf = function(r){ return cell(r, "status"); };
   $("kTotal").textContent = d.rows.length.toLocaleString();
   $("kStock").textContent = d.rows.filter(function(r){return /stock/i.test(statusOf(r));}).length.toLocaleString();
   $("kRepair").textContent = d.rows.filter(function(r){return /repair/i.test(statusOf(r));}).length.toLocaleString();
-  $("foot").textContent = "Source: "+META.source+" | built "+META.builtAt+" | "+META.embeddedRows+" rows embedded"+(META.pilot?" (pilot preview)":"")+" | runs 100% offline";
+  if(META.merged && META.sources && META.sources.length){
+    $("subline").textContent = "Offline · "+META.sources.length+" sheets merged · serial numbers never leave your device";
+  }
+  $("foot").textContent = (META.merged ? "Sources: " : "Source: ")+META.source
+    +" | built "+META.builtAt+" | "+META.embeddedRows+" rows embedded"+(META.pilot?" (pilot preview)":"")
+    +" | runs 100% offline";
 
   Array.prototype.forEach.call($("seg").children, function(b){
     b.addEventListener("click", function(){ setTab(b.getAttribute("data-tab")); });

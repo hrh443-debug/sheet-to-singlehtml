@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-31
+
+### Added
+
+- **Multi-sheet merge**: repeatable `--input` to merge multiple `.xlsx` / `.csv` files, repeatable `--sheet` for per-file worksheet selection, and `--all-sheets` to merge every worksheet of each workbook into one dashboard.
+- Header union with first-seen column order; missing cells are padded with empty strings. Serial-number and display-field values are normalized across different header aliases (e.g. `SN` vs `SerialNumber`, `状态` vs `Status`), so lookup, outbound and inbound checks work on merged data.
+- Source tracking: merged builds append a `Source` column by default (configurable with `--source-column`, disable with `--no-source-column`) and embed per-sheet provenance in metadata, shown in the dashboard subtitle and footer.
+- Duplicate serial conflict handling via `--on-conflict {first,last,skip}` (default `first`, preserving existing deduplication behavior).
+- Second worksheet (`WarehouseB`) in `examples/sample_inventory.xlsx` to demonstrate multi-sheet merging out of the box.
+- 17 new unit and end-to-end tests (56 total).
+
+### Fixed
+
+- Dashboard template no longer assumes the serial-number column is always the first column; missing-result rows and highlighting now use `META.snIndex`.
+
 ## [0.2.0] - 2026-12-22
 
 ### Added
@@ -39,6 +54,7 @@ First public release.
 - GitHub Actions CI (`.github/workflows/ci.yml`): syntax check, unit tests and a CLI smoke build on Python 3.10, 3.11 and 3.12.
 - GitHub Pages online demo deployed by `.github/workflows/deploy-demo.yml`: https://hrh443-debug.github.io/sheet-to-singlehtml/
 
-[Unreleased]: https://github.com/hrh443-debug/sheet-to-singlehtml/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/hrh443-debug/sheet-to-singlehtml/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/hrh443-debug/sheet-to-singlehtml/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/hrh443-debug/sheet-to-singlehtml/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/hrh443-debug/sheet-to-singlehtml/releases/tag/v0.1.0
